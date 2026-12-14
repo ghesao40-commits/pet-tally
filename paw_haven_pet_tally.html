@@ -1,0 +1,2956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Paw Haven — Pet Tally</title>
+
+  <!-- Rounded display & clear classroom body fonts matching Paw Haven -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Client-side SVG QR generator (no external QR image requests) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+  <style>
+    /* ========================================================================
+       1. DESIGN TOKENS & RESET
+       ======================================================================== */
+    :root {
+      --oak-hi: #f0d7b1;
+      --oak-light: #e3c193;
+      --oak-mid: #cfa26b;
+      --oak-deep: #b07f49;
+      --oak-dark: #8d6133;
+      --oak-shadow: #5e3e1e;
+
+      --wall: #fdf6ec;
+      --wall-shade: #f3e6d3;
+      --cocoa: #432c1d;
+      --cocoa-soft: #6e4e38;
+      --cocoa-muted: #8a6952;
+
+      --brass-hi: #fff1b8;
+      --brass-mid: #dfb04a;
+      --brass-lo: #9b6f1e;
+
+      --cta-top: #f29f3d;
+      --cta-bot: #d97919;
+      --cta-edge: #974e08;
+
+      --green-top: #4db876;
+      --green-bot: #2f9457;
+      --green-edge: #1e663b;
+
+      --frame-pad: clamp(6px, 0.9vw, 13px);
+      --gap-x: clamp(8px, 1.05vw, 15px);
+      --gap-y: clamp(6px, 0.95vh, 12px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--cocoa);
+      background: var(--wall);
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, button { font-family: 'Fredoka', system-ui, -apple-system, sans-serif; }
+    .hidden { display: none !important; }
+
+    .wood-h {
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 245, 225, 0.14) 0 2px,
+          rgba(141, 97, 51, 0.06) 2px 5px,
+          transparent 5px 11px
+        ),
+        linear-gradient(180deg, var(--oak-hi) 0%, var(--oak-light) 16%, var(--oak-mid) 78%, var(--oak-deep) 100%);
+    }
+
+    /* ========================================================================
+       2. ROOM LAYOUT & BUILT-IN CABINET SHELL
+       ======================================================================== */
+    .shop-room {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: clamp(6px, 1vh, 14px) clamp(8px, 1.4vw, 22px) clamp(4px, 0.8vh, 10px);
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 250, 232, 0.98) 0%, transparent 72%),
+        linear-gradient(180deg, var(--wall) 0%, var(--wall) 78%, var(--wall-shade) 100%);
+      overflow: hidden;
+    }
+
+    .cabinet-unit {
+      position: relative;
+      width: 100%;
+      max-width: 1640px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-radius: 14px 14px 8px 8px;
+      box-shadow: 0 20px 48px rgba(67, 44, 29, 0.24), 0 4px 14px rgba(67, 44, 29, 0.14);
+      transform: scale(0.95);
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.doors-open .cabinet-unit { transform: scale(1); }
+
+    /* ========================================================================
+       3. TOP SHOP CORNICE / HEADER BAR
+       ======================================================================== */
+    .cornice {
+      position: relative;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: clamp(6px, 0.9vh, 11px) clamp(10px, 1.5vw, 20px);
+      border-radius: 14px 14px 3px 3px;
+      border: 2px solid var(--oak-dark);
+      border-bottom: 3px solid var(--oak-shadow);
+      box-shadow: inset 0 3px 0 rgba(255, 248, 232, 0.6), 0 4px 10px rgba(67, 44, 29, 0.16);
+      z-index: 30;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf8 0%, #f7ebd7 100%);
+      border: 2px solid var(--brass-mid);
+      box-shadow: 0 2px 0 var(--oak-dark), inset 0 1px 0 #fff;
+      flex-shrink: 0;
+    }
+
+    .brand svg { width: 18px; height: 18px; fill: var(--oak-deep); flex-shrink: 0; }
+    .brand-title { font-size: clamp(0.95rem, 1.65vw, 1.35rem); font-weight: 700; letter-spacing: 0.03em; line-height: 1; white-space: nowrap; }
+    .brand-sub {
+      font-family: 'Nunito', sans-serif;
+      font-size: clamp(0.65rem, 0.85vw, 0.78rem);
+      font-weight: 800;
+      color: var(--cocoa-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-left: 1.5px solid #dec7a6;
+      padding-left: 8px;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 0.6vw, 8px);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 3px;
+      gap: 2px;
+      border-radius: 10px;
+      background: rgba(94, 62, 30, 0.28);
+      border: 1.5px solid var(--oak-dark);
+    }
+
+    .mode-tab {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: #fff8eb;
+      font-size: clamp(0.72rem, 0.9vw, 0.84rem);
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .mode-tab.is-active {
+      background: linear-gradient(180deg, #fffdf9 0%, #f4e4c8 100%);
+      color: var(--cocoa);
+      box-shadow: 0 1.5px 4px rgba(67, 44, 29, 0.24);
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: clamp(5px, 0.62vh, 8px) clamp(8px, 0.95vw, 12px);
+      border-radius: 10px;
+      border: 2px solid var(--oak-dark);
+      background: linear-gradient(180deg, #fffcf6 0%, #f1e0c4 100%);
+      color: var(--cocoa);
+      font-size: clamp(0.72rem, 0.92vw, 0.85rem);
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 var(--oak-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .ctrl-btn:hover { transform: translateY(-1px); background: linear-gradient(180deg, #fff 0%, #f8ebd4 100%); }
+    .ctrl-btn:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 var(--oak-shadow); }
+    .ctrl-btn:focus-visible { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
+
+    .ctrl-pill {
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.74em;
+      font-weight: 900;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #439a65;
+      color: #fff;
+      letter-spacing: 0.02em;
+    }
+
+    .ctrl-pill.is-off { background: #9b8370; }
+    .ctrl-pill.is-amber { background: #d47b1c; }
+    .ctrl-pill.is-code { background: var(--cocoa); color: var(--brass-hi); font-family: 'Fredoka', sans-serif; letter-spacing: 0.05em; }
+
+    /* Sync status dots */
+    .sync-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #9f8672;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82);
+    }
+    .sync-dot.is-local { background: #d9932a; }
+    .sync-dot.is-live { background: #36a35f; animation: pulseDot 2s ease-in-out infinite; }
+    .sync-dot.is-connecting { background: #4ea8de; animation: pulseDot 0.9s ease-in-out infinite; }
+    .sync-dot.is-error { background: #cf5638; }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 0 4px rgba(54, 163, 95, 0.32); }
+      50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 0 0 7px rgba(54, 163, 95, 0.05); }
+    }
+
+    /* ========================================================================
+       4. STUDENT INSTRUCTION BANNER
+       ======================================================================== */
+    .student-banner {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: clamp(5px, 0.72vh, 9px) clamp(12px, 1.5vw, 20px);
+      border-left: 2px solid var(--oak-dark);
+      border-right: 2px solid var(--oak-dark);
+      border-bottom: 2px solid rgba(141, 97, 51, 0.5);
+      background: linear-gradient(180deg, #fff5dc 0%, #fae6ba 100%);
+      z-index: 20;
+    }
+
+    .student-banner.is-ready { background: linear-gradient(180deg, #e4f8ec 0%, #c8ecd6 100%); }
+    .student-banner.is-locked { background: linear-gradient(180deg, #f4ece0 0%, #e7d9c4 100%); }
+
+    .banner-left { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .rule-pill {
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: #d97919;
+      color: #fff;
+      border: 2px solid #974e08;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.8rem, 1.3vw, 1.06rem);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .student-banner.is-ready .rule-pill { background: #2f8f54; border-color: #1d6438; }
+    .student-banner.is-locked .rule-pill { background: var(--oak-dark); border-color: var(--oak-shadow); }
+
+    .banner-copy {
+      font-size: clamp(0.78rem, 1.18vw, 1rem);
+      font-weight: 800;
+      color: var(--cocoa);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .banner-right { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    .pick-pips { display: inline-flex; align-items: center; gap: 5px; }
+    .pick-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--oak-dark);
+      background: rgba(255, 255, 255, 0.72);
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .pick-pip.is-optional { border-style: dashed; opacity: 0.72; }
+    .pick-pip.is-filled {
+      background: #36a35f;
+      border-style: solid;
+      border-color: #1e663b;
+      opacity: 1;
+      transform: scale(1.16);
+    }
+
+    .sync-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.9);
+      border: 1.5px solid rgba(141, 97, 51, 0.36);
+      font-size: clamp(0.68rem, 0.88vw, 0.79rem);
+      font-weight: 800;
+      color: var(--cocoa-soft);
+      white-space: nowrap;
+    }
+
+    /* ========================================================================
+       5. 3x2 HONEY-OAK DISPLAY CABINET GRID
+       ======================================================================== */
+    .cabinet-body {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      padding: var(--frame-pad);
+      border-left: 2px solid var(--oak-dark);
+      border-right: 2px solid var(--oak-dark);
+      background: linear-gradient(180deg, var(--oak-mid) 0%, var(--oak-light) 35%, var(--oak-mid) 78%, var(--oak-deep) 100%);
+      box-shadow: inset 3px 0 6px rgba(255, 246, 228, 0.35), inset -3px 0 6px rgba(94, 62, 30, 0.22);
+    }
+
+    .cabinet-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gap-x);
+      row-gap: var(--gap-y);
+      min-height: 0;
+    }
+
+    .cubby {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      cursor: pointer;
+      outline: none;
+      z-index: 1;
+    }
+
+    .cubby:hover, .cubby:focus-visible { z-index: 10; }
+    .cubby.is-picked { z-index: 18; }
+
+    .cubby-aperture {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      border-radius: 8px 8px 2px 2px;
+      border: 3px solid var(--oak-dark);
+      background: var(--wall-color, #fdf5e6);
+      perspective: 960px;
+      perspective-origin: 30% 50%;
+      box-shadow: 0 0 0 1.5px rgba(255, 242, 214, 0.48), inset 0 0 0 2px rgba(94, 62, 30, 0.3);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .cubby:focus-visible .cubby-aperture {
+      box-shadow: 0 0 0 3px var(--brass-hi), 0 0 18px rgba(255, 214, 112, 0.72);
+    }
+
+    .cubby.is-picked .cubby-aperture {
+      border-color: #2f9457;
+      box-shadow: 0 0 0 3px #a8ecc2, 0 0 22px rgba(47, 148, 87, 0.45);
+    }
+
+    .cubby.is-leader .cubby-aperture {
+      border-color: #c9861f;
+      box-shadow: 0 0 0 2.5px #ffe594, 0 0 20px rgba(242, 180, 56, 0.48);
+    }
+
+    /* Recessed interior depth */
+    .cubby-interior {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 5px 5px 0 0;
+      background: var(--wall-color, #fdf5e6);
+      box-shadow: inset 0 8px 16px rgba(67, 44, 29, 0.14), inset 0 -10px 14px -8px rgba(67, 44, 29, 0.22);
+    }
+
+    .cubby-ceiling {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 11%;
+      min-height: 12px;
+      background: linear-gradient(180deg, #b89872 0%, #e4cfb4 100%);
+      border-bottom: 1px solid rgba(94, 62, 30, 0.2);
+      z-index: 2;
+    }
+
+    .cubby-floor {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 26%;
+      background: linear-gradient(180deg, #e5ceb0 0%, #f5ead8 100%);
+      border-top: 1.5px solid rgba(112, 77, 42, 0.22);
+      z-index: 1;
+    }
+
+    .cubby-led {
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34%;
+      max-width: 108px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf0 0%, #ffe699 100%);
+      box-shadow: 0 2px 9px rgba(255, 224, 130, 0.72);
+      z-index: 4;
+    }
+
+    .cubby-glow {
+      position: absolute;
+      top: 7%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      height: 82%;
+      clip-path: polygon(31% 0%, 69% 0%, 100% 100%, 0% 100%);
+      background: linear-gradient(180deg, rgba(255, 245, 198, 0.5) 0%, rgba(255, 238, 178, 0) 100%);
+      opacity: 0.48;
+      z-index: 2;
+      transition: opacity 0.25s ease;
+    }
+
+    .cubby:hover .cubby-glow,
+    .cubby.is-picked .cubby-glow,
+    .cubby.is-leader .cubby-glow { opacity: 0.92; }
+
+    .cubby-slot {
+      position: absolute;
+      top: 13%;
+      left: 7%;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 252, 245, 0.92);
+      border: 1.5px solid var(--brass-mid);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.64rem, 0.88vw, 0.82rem);
+      font-weight: 700;
+      color: var(--cocoa);
+      z-index: 5;
+    }
+
+    /* Corner leader star (Board) & pick order checkmark (Student) */
+    .corner-badge {
+      position: absolute;
+      top: 12.5%;
+      right: 6.5%;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.66rem, 0.92vw, 0.85rem);
+      font-weight: 700;
+      line-height: 1.2;
+      z-index: 6;
+      box-shadow: 0 3px 8px rgba(46, 28, 15, 0.24);
+    }
+
+    .corner-badge.is-top {
+      background: linear-gradient(180deg, #ffe27a 0%, #ebb12d 100%);
+      color: #4a2d08;
+      border: 1.5px solid #9c6a0c;
+    }
+
+    .corner-badge.is-check {
+      background: linear-gradient(180deg, var(--green-top) 0%, var(--green-bot) 100%);
+      color: #fff;
+      border: 1.5px solid #fff;
+      animation: popIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.45); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pet-stage {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      bottom: 7%;
+      height: 76%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .pet-stage svg,
+    .pet-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 5px 6px rgba(67, 44, 29, 0.16));
+    }
+
+    .cubby.is-bump .pet-stage,
+    .cubby.is-picked .pet-stage {
+      animation: petBounce 0.56s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes petBounce {
+      0% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(2px) scale(1.06, 0.93); }
+      60% { transform: translateY(-10px) scale(0.96, 1.06); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    /* Hinged clear glass compartment door */
+    .glass-door {
+      position: absolute;
+      inset: -1px;
+      border-radius: 5px 5px 1px 1px;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      pointer-events: none;
+      z-index: 8;
+      background: linear-gradient(
+        118deg,
+        rgba(255, 255, 255, 0.34) 0%,
+        rgba(255, 255, 255, 0.06) 28%,
+        rgba(255, 255, 255, 0.22) 35%,
+        rgba(218, 240, 248, 0.08) 72%,
+        rgba(255, 255, 255, 0.2) 100%
+      );
+      border: 2px solid rgba(245, 251, 255, 0.8);
+      box-shadow: inset 0 0 0 1px rgba(120, 152, 168, 0.32), 2px 2px 6px rgba(67, 44, 29, 0.12);
+      transition: transform 0.44s cubic-bezier(0.32, 0.94, 0.42, 1), opacity 0.25s ease;
+    }
+
+    .cubby:hover:not(.is-picked) .glass-door { transform: rotateY(-10deg); }
+    .cubby.is-picked .glass-door { transform: rotateY(-104deg); }
+    body.glass-off .glass-door { opacity: 0; }
+
+    .hinge {
+      position: absolute;
+      left: -1px;
+      width: 7px;
+      height: 18px;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, var(--brass-hi), var(--brass-mid), var(--brass-lo));
+      border: 1px solid #755010;
+    }
+    .hinge.t { top: 20%; }
+    .hinge.b { bottom: 20%; }
+
+    .knob {
+      position: absolute;
+      right: 9px;
+      top: 52%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #fffbe0, var(--brass-mid) 58%, var(--brass-lo));
+      border: 1.5px solid #6c4a0d;
+      box-shadow: 0 2px 3px rgba(67, 44, 29, 0.35);
+    }
+
+    /* ========================================================================
+       6. SHELF BEAM / LIVE TALLY COUNTER UNDER EACH ANIMAL
+       ======================================================================== */
+    .shelf-beam {
+      flex: 0 0 auto;
+      min-height: clamp(40px, 6.2vh, 62px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(4px, 0.65vh, 7px) clamp(8px, 1vw, 14px);
+      margin: 0 -2px;
+      border-radius: 2px 2px 7px 7px;
+      border: 1.5px solid var(--oak-dark);
+      border-top: 2px solid var(--oak-hi);
+      box-shadow: inset 0 -3px 5px rgba(94, 62, 30, 0.2), 0 3px 6px rgba(67, 44, 29, 0.16);
+    }
+
+    body.mode-student .shelf-beam {
+      min-height: clamp(22px, 3.4vh, 34px);
+    }
+
+    .tally-tray {
+      position: relative;
+      width: 100%;
+      height: clamp(30px, 4.7vh, 46px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f5e9d4 100%);
+      border: 2.5px solid var(--brass-mid);
+      box-shadow: inset 0 2px 4px rgba(67, 44, 29, 0.12), 0 1.5px 0 var(--oak-dark);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 14px;
+    }
+
+    .tally-fill {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 0%;
+      background: var(--pet-accent, #df7857);
+      opacity: 0.26;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tally-name {
+      position: relative;
+      z-index: 2;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.84rem, 1.3vw, 1.18rem);
+      font-weight: 700;
+      color: var(--cocoa-soft);
+    }
+
+    .tally-num {
+      position: relative;
+      z-index: 2;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(1.25rem, 2.7vmin, 2.15rem);
+      font-weight: 700;
+      color: var(--cocoa);
+      line-height: 1;
+      letter-spacing: 0.01em;
+    }
+
+    .cubby.is-bump .tally-num { animation: numPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+    @keyframes numPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.38); color: #24824b; }
+      100% { transform: scale(1); }
+    }
+
+    .tally-unit {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(0.68rem, 0.92vw, 0.84rem);
+      font-weight: 800;
+      color: var(--cocoa-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .student-label-pill {
+      padding: 2px 12px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f6ead6 100%);
+      border: 1.5px solid var(--brass-mid);
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(0.76rem, 1.15vw, 1rem);
+      font-weight: 700;
+      color: var(--cocoa);
+      line-height: 1.15;
+    }
+
+    /* Sparkle burst particles when a vote updates or pet is tapped */
+    .spark-layer { position: absolute; inset: 0; pointer-events: none; z-index: 9; overflow: visible; }
+    .spark {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      animation: sparkFly 0.72s cubic-bezier(0.2, 0.85, 0.35, 1) forwards;
+    }
+
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.1); }
+    }
+
+    /* Subtle idle pet animations */
+    .p-bob { transform-box: fill-box; transform-origin: center bottom; animation: bob 3.1s ease-in-out infinite; }
+    .p-blink { transform-box: fill-box; transform-origin: center; animation: blink 4.4s ease-in-out infinite; }
+    .p-swim { transform-box: fill-box; transform-origin: center; animation: swim 3.6s ease-in-out infinite; }
+
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.6px); } }
+    @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.12); } }
+    @keyframes swim { 0%, 100% { transform: translate(-5px, 0); } 50% { transform: translate(5px, -3px); } }
+
+    /* ========================================================================
+       7. LOWER PLINTH / ACTION BAR & BUTTONS
+       ======================================================================== */
+    .plinth {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(6px, 0.95vh, 11px) clamp(10px, 1.5vw, 20px);
+      border-radius: 3px 3px 8px 8px;
+      border: 2px solid var(--oak-dark);
+      border-top: 3px solid var(--oak-hi);
+      border-bottom: 5px solid var(--oak-shadow);
+      z-index: 25;
+    }
+
+    .action-plaque {
+      width: 100%;
+      max-width: 980px;
+      min-height: clamp(40px, 5.2vh, 52px);
+      padding: 6px clamp(12px, 1.6vw, 20px);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #fffcf6 0%, #f4e8d4 100%);
+      border: 2.5px solid var(--oak-dark);
+      box-shadow: inset 0 2px 0 #fff, 0 3px 8px rgba(67, 44, 29, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+
+    .plinth-info {
+      font-size: clamp(0.8rem, 1.15vw, 1rem);
+      font-weight: 800;
+      color: var(--cocoa-soft);
+    }
+
+    .plinth-info strong { color: var(--cocoa); font-weight: 900; }
+    .plinth-btns { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-primary, .btn-secondary, .btn-green, .btn-danger {
+      padding: clamp(7px, 0.8vh, 10px) clamp(13px, 1.4vw, 19px);
+      border-radius: 11px;
+      font-size: clamp(0.8rem, 1.06vw, 0.96rem);
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-secondary {
+      border: 2px solid var(--oak-dark);
+      background: linear-gradient(180deg, #fffdf9 0%, #eedbc0 100%);
+      color: var(--cocoa);
+      box-shadow: 0 2.5px 0 var(--oak-dark);
+    }
+
+    .btn-primary {
+      border: 2px solid var(--cta-edge);
+      background: linear-gradient(180deg, var(--cta-top) 0%, var(--cta-bot) 100%);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(105, 48, 0, 0.4);
+      box-shadow: 0 3px 0 var(--cta-edge);
+    }
+
+    .btn-green {
+      border: 2px solid var(--green-edge);
+      background: linear-gradient(180deg, var(--green-top) 0%, var(--green-bot) 100%);
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(16, 68, 36, 0.4);
+      box-shadow: 0 3px 0 var(--green-edge);
+    }
+
+    .btn-danger {
+      border: 2px solid #8c2f16;
+      background: linear-gradient(180deg, #e56a49 0%, #c44726 100%);
+      color: #fff;
+      box-shadow: 0 3px 0 #8c2f16;
+    }
+
+    button:not(:disabled):hover { filter: brightness(1.04); transform: translateY(-1px); }
+    button:not(:disabled):active { transform: translateY(1.5px); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; filter: grayscale(0.25); }
+
+    /* ========================================================================
+       8. LOCKED CURTAIN, ENTRANCE DOORS, MODALS & TOAST
+       ======================================================================== */
+    .curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(253, 246, 236, 0.78);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .curtain-card {
+      width: min(92%, 440px);
+      padding: 24px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f5e6cc 100%);
+      border: 4px solid var(--oak-mid);
+      box-shadow: 0 0 0 2.5px var(--oak-dark), 0 18px 40px rgba(58, 36, 18, 0.25);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .door-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      perspective: 1450px;
+      cursor: pointer;
+      transition: visibility 0s linear 1.1s;
+    }
+    .door-overlay.is-open { pointer-events: none; visibility: hidden; }
+
+    .store-door {
+      width: 50%;
+      height: 100%;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      backface-visibility: hidden;
+      background: linear-gradient(180deg, var(--oak-light) 0%, var(--oak-mid) 55%, var(--oak-deep) 100%);
+      box-shadow: inset 0 0 32px rgba(67, 44, 29, 0.3);
+      transition: transform 1.05s cubic-bezier(0.62, 0.04, 0.24, 1);
+    }
+    .store-door.left { transform-origin: left center; border-right: 3px solid var(--oak-shadow); }
+    .store-door.right { transform-origin: right center; border-left: 3px solid var(--oak-shadow); }
+    .door-overlay.is-open .store-door.left { transform: rotateY(-112deg); }
+    .door-overlay.is-open .store-door.right { transform: rotateY(112deg); }
+
+    .door-pane {
+      flex: 2;
+      border-radius: 14px 14px 6px 6px;
+      border: 8px solid var(--oak-dark);
+      background: linear-gradient(150deg, rgba(255, 250, 236, 0.78), rgba(246, 212, 148, 0.62));
+    }
+    .door-kick { flex: 0.75; border-radius: 10px; border: 5px solid var(--oak-dark); background: var(--oak-deep); opacity: 0.78; }
+
+    .door-sign {
+      position: absolute;
+      top: 42%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 16px 38px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #fffdf8 0%, #f3e2c4 100%);
+      border: 5px solid var(--oak-dark);
+      box-shadow: 0 14px 30px rgba(67, 44, 29, 0.36), inset 0 0 0 2.5px var(--brass-mid);
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.38s ease;
+    }
+    .door-overlay.is-open .door-sign { opacity: 0; transform: translate(-50%, -64%) scale(0.86); }
+    .door-sign small { display: block; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--oak-dark); }
+    .door-sign strong { font-family: 'Fredoka', sans-serif; font-size: clamp(1.6rem, 4.2vw, 2.7rem); color: var(--cocoa); letter-spacing: 0.04em; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(10px, 2vmin, 24px);
+      background: rgba(42, 25, 13, 0.68);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .modal-backdrop.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .modal-card {
+      width: min(92vw, 520px);
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: clamp(18px, 3vh, 30px) clamp(18px, 3vw, 30px);
+      border-radius: 24px;
+      background: linear-gradient(180deg, #fffdf9 0%, #f5e6cc 100%);
+      border: 5px solid var(--oak-mid);
+      box-shadow: 0 0 0 2.5px var(--oak-dark), 0 24px 56px rgba(34, 19, 8, 0.46);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      transform: scale(0.93);
+      transition: transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.22s ease;
+    }
+    .modal-backdrop.visible .modal-card { transform: scale(1); }
+    .modal-card.is-wide { width: min(94vw, 820px); }
+    .modal-card.is-zoom { width: min(94vw, 640px); }
+    .modal-card.is-green {
+      background: radial-gradient(circle at 50% 35%, #f5fff8 0%, #d8f5e3 65%, #bce8cd 100%);
+      border-color: #3d9a62;
+    }
+
+    /* Submitted student picks display */
+    .picked-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: clamp(12px, 2.4vw, 26px);
+      margin: 6px 0;
+    }
+
+    .picked-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .picked-circle {
+      width: clamp(92px, min(26dvh, 26vw), 196px);
+      height: clamp(92px, min(26dvh, 26vw), 196px);
+      border-radius: 50%;
+      padding: clamp(10px, 2vmin, 22px);
+      background: #fffef9;
+      border: 5px solid #3d9a62;
+      box-shadow: 0 10px 24px rgba(32, 108, 62, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .picked-circle svg, .picked-circle img { width: 100%; height: 100%; object-fit: contain; }
+    .picked-tag {
+      padding: 2px 12px;
+      border-radius: 999px;
+      background: #2f8f54;
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    /* Board spotlight modal */
+    .spot-circle {
+      width: clamp(140px, min(36dvh, 54vw), 290px);
+      height: clamp(140px, min(36dvh, 54vw), 290px);
+      border-radius: 50%;
+      padding: 24px;
+      background: var(--wall-color, #fffef6);
+      border: 6px solid var(--brass-mid);
+      box-shadow: 0 14px 32px rgba(67, 44, 29, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spot-circle svg, .spot-circle img { width: 100%; height: 100%; object-fit: contain; }
+    .spot-count { font-family: 'Fredoka', sans-serif; font-size: clamp(2.6rem, 8vmin, 4.4rem); font-weight: 700; color: var(--cocoa); line-height: 1; }
+    .spot-sub { font-size: clamp(0.95rem, 2vmin, 1.25rem); font-weight: 800; color: var(--cocoa-soft); }
+
+    /* QR & Firebase Sync modal controls */
+    .modal-tabs {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(141, 97, 51, 0.16);
+      border: 1.5px solid rgba(141, 97, 51, 0.35);
+    }
+    .modal-tab {
+      padding: 8px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--cocoa-soft);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-tab.is-active { background: #fff; color: var(--cocoa); box-shadow: 0 2px 6px rgba(67, 44, 29, 0.15); }
+
+    .qr-wrap {
+      width: clamp(196px, min(36dvh, 64vw), 268px);
+      height: clamp(196px, min(36dvh, 64vw), 268px);
+      padding: 10px;
+      border-radius: 16px;
+      background: #fff;
+      border: 3px solid var(--oak-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.22s ease, height 0.22s ease;
+    }
+    .modal-card.is-zoom .qr-wrap {
+      width: clamp(260px, min(56dvh, 80vw), 450px);
+      height: clamp(260px, min(56dvh, 80vw), 450px);
+    }
+    .qr-wrap svg { width: 100%; height: 100%; display: block; }
+
+    .url-preview {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1.5px solid rgba(141, 97, 51, 0.28);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--cocoa-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notice {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #fff3d1;
+      border: 1.5px solid #e0ad48;
+      color: #6b4506;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .notice.is-live { background: #e1f6e9; border-color: #6cc28e; color: #1f643b; }
+    .notice.is-err { background: #fdeae2; border-color: #df896b; color: #8f3518; }
+
+    .field { width: 100%; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .field label { font-size: 0.76rem; font-weight: 800; color: var(--cocoa-soft); }
+    .field-row { display: flex; gap: 6px; }
+    .text-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 2px solid var(--oak-mid);
+      background: #fff;
+      color: var(--cocoa);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--cta-bot); }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--oak-dark);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .btn-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(16px, 3vh, 28px);
+      transform: translate(-50%, 14px);
+      z-index: 100;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(46, 28, 15, 0.94);
+      color: #fff8eb;
+      border: 2px solid var(--brass-mid);
+      font-size: 0.86rem;
+      font-weight: 800;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+    }
+    .toast.visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+    /* ========================================================================
+       9. RESPONSIVE ADAPTATIONS (TABLETS & PORTRAIT PHONES)
+       ======================================================================== */
+    @media (max-width: 920px) {
+      .brand-sub { display: none; }
+      .cornice { flex-wrap: wrap; justify-content: center; }
+      .controls { justify-content: center; }
+    }
+
+    @media (max-width: 680px), (orientation: portrait) and (max-width: 820px) {
+      .cabinet-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+      }
+      .action-plaque { justify-content: center; text-align: center; }
+      .banner-copy { display: none; }
+    }
+  </style>
+</head>
+<body class="mode-board">
+
+  <!-- Opening boutique double doors -->
+  <div id="doorOverlay" class="door-overlay" role="button" tabindex="0" aria-label="Open Paw Haven doors">
+    <div class="store-door left"><div class="door-pane"></div><div class="door-kick"></div></div>
+    <div class="store-door right"><div class="door-pane"></div><div class="door-kick"></div></div>
+    <div class="door-sign" aria-hidden="true">
+      <small>Class Survey</small>
+      <strong>PAW HAVEN</strong>
+    </div>
+  </div>
+
+  <!-- Main boutique room & 3x2 oak cabinet -->
+  <main class="shop-room">
+    <section class="cabinet-unit" aria-label="Paw Haven class pet tally">
+
+      <!-- Top wood cornice & controls -->
+      <header class="cornice wood-h">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="6.8" cy="9.2" r="2.2" />
+            <circle cx="12" cy="6.8" r="2.35" />
+            <circle cx="17.2" cy="9.2" r="2.2" />
+            <path d="M12 11.2c-3.1 0-5.4 2.3-5.4 4.7 0 1.6 1.2 2.6 2.8 2.6 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c1.6 0 2.8-1 2.8-2.6 0-2.4-2.3-4.7-5.4-4.7z" />
+          </svg>
+          <h1 class="brand-title">Paw Haven</h1>
+          <span id="brandSub" class="brand-sub">Pet Tally</span>
+        </div>
+
+        <div class="controls">
+          <!-- Mode switcher (stripped from DOM on locked ?mode=student links) -->
+          <div id="modeSwitch" class="mode-switch" role="tablist" aria-label="View mode">
+            <button class="mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="board">Board</button>
+            <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="student">Student</button>
+          </div>
+
+          <div id="boardControls" style="display:inline-flex;align-items:center;gap:inherit;flex-wrap:wrap;">
+            <button id="ruleBtn" class="ctrl-btn" type="button" title="Cycle how many animals students pick">
+              Pick: <span id="rulePill" class="ctrl-pill is-amber">2–3</span>
+            </button>
+            <button id="countsBtn" class="ctrl-btn" type="button" title="Show or hide vote totals">
+              Counts: <span id="countsPill" class="ctrl-pill">SHOW</span>
+            </button>
+            <button id="labelsBtn" class="ctrl-btn" type="button" title="Show or hide animal names">
+              Labels: <span id="labelsPill" class="ctrl-pill is-off">OFF</span>
+            </button>
+            <button id="syncBtn" class="ctrl-btn" type="button" title="Firebase Realtime Database sync settings">
+              <span id="boardSyncDot" class="sync-dot is-connecting"></span>
+              <span id="boardSyncText">Syncing…</span>
+            </button>
+            <button id="qrBtn" class="ctrl-btn" type="button" title="Show Student QR code">
+              QR: <span id="roomCodePill" class="ctrl-pill is-code">PAW1234</span>
+            </button>
+          </div>
+
+          <button id="glassBtn" class="ctrl-btn" type="button" title="Toggle clear glass cabinet doors">
+            Glass: <span id="glassPill" class="ctrl-pill">ON</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Student mode instruction bar -->
+      <div id="studentBanner" class="student-banner hidden" role="status" aria-live="polite">
+        <div class="banner-left">
+          <span id="bannerRulePill" class="rule-pill">Pick 2–3</span>
+          <span id="bannerCopy" class="banner-copy">Tap 2 or 3 animals, then press Submit Picks!</span>
+        </div>
+        <div class="banner-right">
+          <div id="pickPips" class="pick-pips" aria-hidden="true"></div>
+          <span class="sync-chip">
+            <span id="studentSyncDot" class="sync-dot is-connecting"></span>
+            <span id="studentSyncText">Syncing…</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 3x2 Pet display cabinet -->
+      <div class="cabinet-body">
+        <div id="cabinetGrid" class="cabinet-grid" role="group" aria-label="Six pet choices"></div>
+
+        <!-- Shown to students who have not submitted when the teacher locks voting -->
+        <div id="lockedCurtain" class="curtain hidden" role="status" aria-live="polite">
+          <div class="curtain-card">
+            <span style="font-size:2.4rem;" aria-hidden="true">🔒</span>
+            <h2 style="font-size:1.55rem;">Voting is Locked</h2>
+            <p style="font-weight:700;color:var(--cocoa-soft);">Look up at the Smartboard to see the class results!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower cabinet plinth / action bar -->
+      <footer class="plinth wood-h">
+        <div id="boardPlinth" class="action-plaque">
+          <p id="boardSummary" class="plinth-info"><strong>0</strong> students voted • <strong>0</strong> total picks</p>
+          <div class="plinth-btns">
+            <button id="lockBtn" class="btn-secondary" type="button">Lock Voting</button>
+            <button id="resetBtn" class="btn-danger" type="button">Reset Tally</button>
+          </div>
+        </div>
+
+        <div id="studentPlinth" class="action-plaque hidden">
+          <p id="studentPrompt" class="plinth-info">0 of 2–3 selected — pick 2 more</p>
+          <div class="plinth-btns">
+            <button id="viewPicksBtn" class="btn-secondary hidden" type="button">My Picks</button>
+            <button id="clearBtn" class="btn-secondary" type="button" disabled>Clear</button>
+            <button id="submitBtn" class="btn-green" type="button" disabled>Submit Picks</button>
+          </div>
+        </div>
+      </footer>
+
+    </section>
+  </main>
+
+  <!-- Student submission confirmation modal -->
+  <div id="submittedModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="submittedTitle">
+    <div class="modal-card is-wide is-green">
+      <span id="submittedKicker" class="ctrl-pill" style="font-size:0.86rem;padding:4px 14px;">SENT TO SMARTBOARD</span>
+      <h2 id="submittedTitle" style="font-size:clamp(1.7rem,4.5vmin,2.7rem);color:#1f643b;">Your Picks!</h2>
+      <div id="submittedRow" class="picked-row"></div>
+      <p id="submittedNote" style="font-weight:800;color:#2c5e40;">You can change your picks until the teacher locks voting.</p>
+      <div class="btn-row">
+        <button id="changePicksBtn" class="btn-secondary" type="button">Change Picks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Board animal spotlight modal (stripped on ?mode=student) -->
+  <div id="spotModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="spotName">
+    <div class="modal-card">
+      <div id="spotCircle" class="spot-circle"></div>
+      <h2 id="spotName" style="font-size:1.7rem;">Dog</h2>
+      <div id="spotCount" class="spot-count">0</div>
+      <p id="spotSub" class="spot-sub">0 of 0 students (0%)</p>
+      <button id="closeSpotBtn" class="btn-secondary" type="button">Close</button>
+    </div>
+  </div>
+
+  <!-- Student QR & Firebase Sync modal (stripped on ?mode=student) -->
+  <div id="shareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div id="shareCard" class="modal-card">
+      <h2 id="shareTitle" style="font-size:1.38rem;">Student QR &amp; Firebase Sync</h2>
+
+      <div class="modal-tabs" role="tablist">
+        <button id="tabQr" class="modal-tab is-active" type="button" role="tab" aria-selected="true">Student QR</button>
+        <button id="tabSync" class="modal-tab" type="button" role="tab" aria-selected="false">Firebase Sync</button>
+      </div>
+
+      <!-- QR Code tab -->
+      <div id="panelQr" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <span id="qrBadge" class="sync-chip">Safe for iPads • Room PAW1234</span>
+        <div id="qrSlot" class="qr-wrap" role="img" aria-label="Student QR code"></div>
+        <div id="qrUrlText" class="url-preview"></div>
+        <div id="qrLocalWarn" class="notice hidden">
+          Preview/local address detected — host this file on GitHub Pages, Netlify, or Cloudflare Pages (or paste your live <strong>https://</strong> URL below) so iPads can open it.
+        </div>
+        <div id="qrOffWarn" class="notice is-err hidden">
+          Live Firebase sync is turned off. Open <strong>Firebase Sync</strong> to reconnect so iPad votes reach the Smartboard.
+        </div>
+        <button id="toggleBaseBtn" class="link-btn" type="button">Use a custom hosted link</button>
+        <div id="baseEditor" class="field hidden">
+          <label for="baseInput">Hosted game URL (saved on this device):</label>
+          <div class="field-row">
+            <input id="baseInput" class="text-input" type="url" placeholder="https://example.github.io/paw-haven-tally/" autocomplete="off" />
+            <button id="resetBaseBtn" class="btn-secondary hidden" type="button" style="padding:6px 10px;font-size:0.78rem;">Reset</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="zoomQrBtn" class="btn-secondary" type="button">Enlarge QR</button>
+          <button id="copyQrBtn" class="btn-primary" type="button">Copy Student Link</button>
+        </div>
+      </div>
+
+      <!-- Firebase Sync tab -->
+      <div id="panelSync" class="hidden" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div id="syncStatusBox" class="notice" style="display:flex;align-items:center;justify-content:center;gap:8px;">
+          <span id="modalSyncDot" class="sync-dot is-connecting"></span>
+          <span id="modalSyncText">Connecting to Firebase…</span>
+        </div>
+
+        <div class="field">
+          <label for="roomInput">Classroom Room Code:</label>
+          <div class="field-row">
+            <input id="roomInput" class="text-input" type="text" maxlength="14" autocomplete="off" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:800;" />
+            <button id="newRoomBtn" class="btn-secondary" type="button" style="padding:6px 10px;font-size:0.78rem;">New Room</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="dbInput">Firebase Realtime Database URL:</label>
+            <button id="useDefaultDbBtn" class="link-btn" type="button">Use Default</button>
+          </div>
+          <input id="dbInput" class="text-input" type="url" placeholder="https://paw-heaven-default-rtdb.asia-southeast1.firebasedatabase.app" autocomplete="off" />
+        </div>
+
+        <div class="btn-row">
+          <button id="connectBtn" class="btn-primary" type="button">Connect &amp; Test</button>
+          <button id="goQrBtn" class="btn-green hidden" type="button">Show Student QR →</button>
+          <button id="localOnlyBtn" class="btn-secondary hidden" type="button">Local Only</button>
+        </div>
+
+        <p id="testMsg" class="hidden" style="font-size:0.79rem;font-weight:800;line-height:1.35;"></p>
+
+        <div class="notice" style="background:rgba(255,255,255,0.75);border-color:rgba(141,97,51,0.28);color:var(--cocoa-soft);text-align:left;">
+          Votes save under <code>/paw-haven-tally/{room}/votes/{session}/{student}</code>. Make sure your Firebase Realtime Database <strong>Rules</strong> allow read &amp; write on <code>paw-haven-tally</code> and click <strong>Publish</strong>.
+        </div>
+      </div>
+
+      <button id="closeShareBtn" class="btn-secondary" type="button">Done</button>
+    </div>
+  </div>
+
+  <!-- Toast feedback (replaces alert/confirm) -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ========================================================================
+       1. PET DEFINITIONS (6 ANIMALS — EXACT 3x2 ORDER)
+       Set `image: './images/dog.webp'` later to swap in custom artwork.
+       ======================================================================== */
+    const PETS = [
+      {
+        id: 'dog', slot: '01', name: 'Dog', wall: '#fdf2d6', accent: '#df7857', image: null,
+        svg: `<svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="p-bob">
+          <path d="M94 88c17-8 23-21 16-27-6-5-13 7-19 17z" fill="#e5a249" stroke="#78461b" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="70" cy="86" rx="26" ry="20" fill="#f3bc68" stroke="#78461b" stroke-width="2.6"/>
+          <ellipse cx="70" cy="89" rx="15" ry="13" fill="#fde5b9"/>
+          <path d="M51 73q19 8 38 0" fill="none" stroke="#d95944" stroke-width="6.5" stroke-linecap="round"/>
+          <circle cx="70" cy="80" r="4.3" fill="#ffd651" stroke="#946212" stroke-width="1.8"/>
+          <path d="M44 44c-16 3-19 27-8 32 8 3 13-9 13-21z" fill="#d89038" stroke="#78461b" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M96 44c16 3 19 27 8 32-8 3-13-9-13-21z" fill="#d89038" stroke="#78461b" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="70" cy="50" r="26" fill="#f6c575" stroke="#78461b" stroke-width="2.6"/>
+          <ellipse cx="70" cy="58" rx="12" ry="8.5" fill="#fff0d4"/>
+          <g class="p-blink">
+            <circle cx="58" cy="49" r="4.3" fill="#3a2314"/><circle cx="56.6" cy="47.5" r="1.5" fill="#fff"/>
+            <circle cx="82" cy="49" r="4.3" fill="#3a2314"/><circle cx="80.6" cy="47.5" r="1.5" fill="#fff"/>
+          </g>
+          <ellipse cx="50" cy="56" rx="4.4" ry="2.5" fill="#f48b8b" opacity="0.62"/>
+          <ellipse cx="90" cy="56" rx="4.4" ry="2.5" fill="#f48b8b" opacity="0.62"/>
+          <ellipse cx="70" cy="55" rx="4.8" ry="3.4" fill="#492a17"/>
+          <path d="M64.5 60q5.5 5 11 0" fill="none" stroke="#492a17" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="57" cy="102" rx="8.5" ry="5.4" fill="#f6c575" stroke="#78461b" stroke-width="2.4"/>
+          <ellipse cx="83" cy="102" rx="8.5" ry="5.4" fill="#f6c575" stroke="#78461b" stroke-width="2.4"/>
+        </g></svg>`
+      },
+      {
+        id: 'cat', slot: '02', name: 'Cat', wall: '#efe9f7', accent: '#8f7ac0', image: null,
+        svg: `<svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="p-bob">
+          <path d="M92 94c22-2 29-22 18-36-5-6-11-2-7 4 7 10 1 22-12 24" fill="none" stroke="#7c421c" stroke-width="10" stroke-linecap="round"/>
+          <path d="M92 94c22-2 29-22 18-36-5-6-11-2-7 4 7 10 1 22-12 24" fill="none" stroke="#f2994a" stroke-width="5.6" stroke-linecap="round"/>
+          <ellipse cx="70" cy="86" rx="24" ry="19" fill="#f2994a" stroke="#7c421c" stroke-width="2.6"/>
+          <ellipse cx="70" cy="90" rx="14" ry="12" fill="#ffe9d1"/>
+          <path d="M53 73q17 7 34 0" fill="none" stroke="#4f9d87" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="70" cy="79" r="4" fill="#ffd95a" stroke="#8f6314" stroke-width="1.7"/>
+          <polygon points="44,46 41,22 62,35" fill="#f2994a" stroke="#7c421c" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="46,42 44.5,27.5 57.5,35.5" fill="#ffb8c2"/>
+          <polygon points="96,46 99,22 78,35" fill="#f2994a" stroke="#7c421c" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="94,42 95.5,27.5 82.5,35.5" fill="#ffb8c2"/>
+          <ellipse cx="70" cy="52" rx="26" ry="22.5" fill="#f7a85d" stroke="#7c421c" stroke-width="2.6"/>
+          <path d="M70 30v8m-7-6 2 6m12-6-2 6" stroke="#c96b22" stroke-width="3" stroke-linecap="round"/>
+          <g class="p-blink">
+            <circle cx="58.5" cy="52" r="4.3" fill="#362216"/><circle cx="57" cy="50.4" r="1.5" fill="#fff"/>
+            <circle cx="81.5" cy="52" r="4.3" fill="#362216"/><circle cx="80" cy="50.4" r="1.5" fill="#fff"/>
+          </g>
+          <path d="M46 56l-12-2m12 6-11 2m59-6 12-2m-12 6 11 2" stroke="#7c421c" stroke-width="1.8" stroke-linecap="round"/>
+          <polygon points="67,56 73,56 70,59.5" fill="#ff7c90"/>
+          <path d="M64.5 61.5q2.7 3 5.5-.3 2.8 3.3 5.5.3" fill="none" stroke="#5c2f14" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="58" cy="101" rx="7.5" ry="5" fill="#ffe9d1" stroke="#7c421c" stroke-width="2.4"/>
+          <ellipse cx="82" cy="101" rx="7.5" ry="5" fill="#ffe9d1" stroke="#7c421c" stroke-width="2.4"/>
+        </g></svg>`
+      },
+      {
+        id: 'turtle', slot: '03', name: 'Turtle', wall: '#e4f2e6', accent: '#5d9e6b', image: null,
+        svg: `<svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="p-bob">
+          <path d="M35 89l-11 3 11 3z" fill="#89c47c" stroke="#3b6134" stroke-width="2.4" stroke-linejoin="round"/>
+          <ellipse cx="47" cy="98" rx="9" ry="7" fill="#89c47c" stroke="#3b6134" stroke-width="2.5"/>
+          <ellipse cx="83" cy="98" rx="9" ry="7" fill="#89c47c" stroke="#3b6134" stroke-width="2.5"/>
+          <path d="M32 87c0-33 18-44 34-44s33 11 33 44z" fill="#5e9150" stroke="#2f4f28" stroke-width="2.7" stroke-linejoin="round"/>
+          <polygon points="66,51 77,58 74,71 58,71 55,58" fill="#78ad65" stroke="#3c6632" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M55 58l-13 6m35-6 12 6M58 71 48 82m26-11 9 11" stroke="#3c6632" stroke-width="2.1" stroke-linecap="round"/>
+          <rect x="29" y="83" width="73" height="10" rx="5" fill="#e0c27b" stroke="#5c471b" stroke-width="2.5"/>
+          <circle cx="101" cy="72" r="17.5" fill="#95cf87" stroke="#3b6134" stroke-width="2.6"/>
+          <g class="p-blink">
+            <circle cx="106" cy="68" r="3.8" fill="#243820"/><circle cx="104.8" cy="66.7" r="1.3" fill="#fff"/>
+          </g>
+          <ellipse cx="109" cy="75" rx="3.8" ry="2.2" fill="#ff9ca8" opacity="0.68"/>
+          <path d="M101 79q6 4 12-.5" fill="none" stroke="#2f4f28" stroke-width="2.1" stroke-linecap="round"/>
+        </g></svg>`
+      },
+      {
+        id: 'bird', slot: '04', name: 'Bird', wall: '#e2f1fb', accent: '#4ea8de', image: null,
+        svg: `<svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 94q52-8 104 0" fill="none" stroke="#754c24" stroke-width="10" stroke-linecap="round"/>
+          <path d="M18 94q52-8 104 0" fill="none" stroke="#d5a16a" stroke-width="5.6" stroke-linecap="round"/>
+          <g class="p-bob">
+            <path d="M64 89l-7 20 11-13 5 14 3-21z" fill="#2f8fd4" stroke="#1e4e73" stroke-width="2.3" stroke-linejoin="round"/>
+            <ellipse cx="70" cy="62" rx="25" ry="29" fill="#5ec2f7" stroke="#1e4e73" stroke-width="2.6"/>
+            <ellipse cx="70" cy="44" rx="18" ry="14" fill="#fff5be"/>
+            <ellipse cx="70" cy="72" rx="15" ry="15" fill="#9be0ff"/>
+            <path d="M88 55c12 6 12 25-2 32-5-7-5-22 2-32z" fill="#3da4e6" stroke="#1e4e73" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M52 55c-12 6-12 25 2 32 5-7 5-22-2-32z" fill="#3da4e6" stroke="#1e4e73" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M66 34q4-10 7-1 4-6 4 1" fill="none" stroke="#1e4e73" stroke-width="2.6" stroke-linecap="round"/>
+            <g class="p-blink">
+              <circle cx="60" cy="44" r="3.9" fill="#1d2d3a"/><circle cx="58.8" cy="42.7" r="1.3" fill="#fff"/>
+              <circle cx="80" cy="44" r="3.9" fill="#1d2d3a"/><circle cx="78.8" cy="42.7" r="1.3" fill="#fff"/>
+            </g>
+            <ellipse cx="53.5" cy="50" rx="3.8" ry="2.2" fill="#ffd154"/>
+            <ellipse cx="86.5" cy="50" rx="3.8" ry="2.2" fill="#ffd154"/>
+            <path d="M64.5 48q5.5-4 11 0L70 57z" fill="#ffb82e" stroke="#8f5f0c" stroke-width="2.1" stroke-linejoin="round"/>
+            <path d="M59 87v7m4-7v7m14-7v7m4-7v7" stroke="#f0a848" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'rabbit', slot: '05', name: 'Rabbit', wall: '#fdebe5', accent: '#e47c93', image: null,
+        svg: `<svg viewBox="0 0 140 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="p-bob">
+          <circle cx="96" cy="92" r="8.5" fill="#fff" stroke="#8a745f" stroke-width="2.4"/>
+          <ellipse cx="70" cy="86" rx="25" ry="19" fill="#fdf8ef" stroke="#8a745f" stroke-width="2.6"/>
+          <ellipse cx="70" cy="89" rx="14.5" ry="11.5" fill="#fff"/>
+          <ellipse cx="52" cy="28" rx="9" ry="22" transform="rotate(-14 52 28)" fill="#fdf8ef" stroke="#8a745f" stroke-width="2.6"/>
+          <ellipse cx="52" cy="29" rx="4.5" ry="15" transform="rotate(-14 52 29)" fill="#ffc2cf"/>
+          <ellipse cx="88" cy="28" rx="9" ry="22" transform="rotate(14 88 28)" fill="#fdf8ef" stroke="#8a745f" stroke-width="2.6"/>
+          <ellipse cx="88" cy="29" rx="4.5" ry="15" transform="rotate(14 88 29)" fill="#ffc2cf"/>
+          <ellipse cx="70" cy="55" rx="26" ry="22.5" fill="#fdf8ef" stroke="#8a745f" stroke-width="2.6"/>
+          <g class="p-blink">
+            <circle cx="58.5" cy="54" r="4.2" fill="#3a2a22"/><circle cx="57" cy="52.4" r="1.5" fill="#fff"/>
+            <circle cx="81.5" cy="54" r="4.2" fill="#3a2a22"/><circle cx="80" cy="52.4" r="1.5" fill="#fff"/>
+          </g>
+          <ellipse cx="49" cy="60.5" rx="5" ry="3" fill="#ff9fb0" opacity="0.72"/>
+          <ellipse cx="91" cy="60.5" rx="5" ry="3" fill="#ff9fb0" opacity="0.72"/>
+          <ellipse cx="70" cy="59" rx="4" ry="2.8" fill="#ff7d99"/>
+          <path d="M65.5 63.5q4.5 3.6 9 0" fill="none" stroke="#6c5643" stroke-width="2.1" stroke-linecap="round"/>
+          <ellipse cx="58" cy="101" rx="8" ry="5" fill="#fff" stroke="#8a745f" stroke-width="2.4"/>
+          <ellipse cx="82" cy="101" rx="8" ry="5" fill="#fff" stroke="#8a745f" stroke-width="2.4"/>
+        </g></svg>`
+      },
+      {
+        id: 'fish', slot: '06', name: 'Fish', wall: '#ddf3f5', accent: '#f0873a', image: null,
+        svg: `<svg viewBox="0 0 150 116" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="10" y="14" width="130" height="90" rx="12" fill="rgba(226,249,252,0.72)" stroke="#7cb6c4" stroke-width="3"/>
+          <rect x="14" y="26" width="122" height="74" rx="8" fill="#9de1ee" fill-opacity="0.76"/>
+          <path d="M14 88q32-5 61 0t61-1v7c0 3-3 6-6 6H20c-3 0-6-3-6-6z" fill="#ebd09e"/>
+          <g class="p-swim">
+            <path d="M52 60c-15-16-28-18-24-4 1.5 4 1.5 4 0 8-4 14 9 12 24-4z" fill="#ff9e44" stroke="#9e4710" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M61 41c9-14 26-12 29 2z" fill="#ffaa4c" stroke="#9e4710" stroke-width="2.3" stroke-linejoin="round"/>
+            <ellipse cx="78" cy="60" rx="28" ry="20" fill="#ff842b" stroke="#9e4710" stroke-width="2.6"/>
+            <path d="M72 41c-5 11-5 27 0 38 5 1 10 0 14-2-5-10-5-24 0-34-4-2-9-3-14-2z" fill="#fff7eb" opacity="0.92"/>
+            <g class="p-blink">
+              <circle cx="94" cy="54" r="4.3" fill="#fff" stroke="#4f260c" stroke-width="1.5"/>
+              <circle cx="95.1" cy="54" r="2.4" fill="#231814"/>
+            </g>
+            <path d="M100 63q3.5 2.4 6-.4" fill="none" stroke="#6b2e0a" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="115" cy="48" r="3.4" fill="rgba(255,255,255,0.86)" stroke="#6fbcd1" stroke-width="1.3"/>
+            <circle cx="120" cy="39" r="2.3" fill="rgba(255,255,255,0.86)" stroke="#6fbcd1" stroke-width="1.1"/>
+          </g>
+        </svg>`
+      }
+    ];
+
+    const PET_IDS = new Set(PETS.map((p) => p.id));
+    const PICK_RULES = [
+      { min: 2, max: 3, label: '2–3', phrase: '2 or 3' },
+      { min: 2, max: 2, label: '2', phrase: '2' },
+      { min: 3, max: 3, label: '3', phrase: '3' }
+    ];
+
+    /* ========================================================================
+       2. CONSTANTS & STORAGE HELPERS
+       ======================================================================== */
+    const DEFAULT_DB_URL = 'https://paw-heaven-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const CHANNEL_NAME = 'paw-haven-tally-v1';
+    const SNAP_PREFIX = 'paw-haven-tally-state-v1:';
+    const KEY_ROOM = 'paw-haven-tally-room-v1';
+    const KEY_DB = 'paw-haven-tally-relay-v2';
+    const KEY_BASE = 'paw-haven-tally-base-v1';
+    const KEY_STUDENT = 'paw-haven-tally-student-id-v1';
+    const LOCAL_OFF = 'off';
+    const HIDDEN_CLOSE_MS = 10000;
+    const BACKOFF_BASE_MS = 4000;
+    const BACKOFF_MAX_MS = 60000;
+
+    function storeGet(store, key) {
+      try { return store.getItem(key); } catch (e) { return null; }
+    }
+    function storeSet(store, key, val) {
+      try { store.setItem(key, val); } catch (e) { /* ignore quota/private errors */ }
+    }
+    function storeRemove(store, key) {
+      try { store.removeItem(key); } catch (e) { /* ignore */ }
+    }
+
+    function genId(prefix) {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+    function genRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'PAW';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+    function normRoom(raw) {
+      const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 14);
+      return clean.length >= 3 ? clean : genRoomCode();
+    }
+    function sanitizeDbUrl(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed || trimmed.toLowerCase() === LOCAL_OFF || trimmed.toLowerCase() === 'local') return '';
+      const full = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        const u = new URL(full);
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+        const host = u.hostname.toLowerCase();
+        if (!host.endsWith('firebasedatabase.app') && !host.endsWith('firebaseio.com')) return '';
+        const path = u.pathname.replace(/\.json$/i, '').replace(/\/+$/, '');
+        return `${u.origin}${path}${u.search}`;
+      } catch (e) {
+        return '';
+      }
+    }
+    function sanitizeBaseUrl(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      const full = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        const u = new URL(full);
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+        return `${u.origin}${u.pathname}`;
+      } catch (e) {
+        return '';
+      }
+    }
+    function isLocalUrl(url) {
+      try {
+        const u = new URL(url);
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return true;
+        const h = u.hostname.toLowerCase();
+        return h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h.endsWith('.local');
+      } catch (e) {
+        return true;
+      }
+    }
+    function sanitizePicks(list, max) {
+      if (!Array.isArray(list)) return [];
+      const seen = new Set();
+      const out = [];
+      for (const id of list) {
+        if (PET_IDS.has(id) && !seen.has(id)) {
+          seen.add(id);
+          out.push(id);
+          if (out.length >= max) break;
+        }
+      }
+      return out;
+    }
+    function getPet(id) { return PETS.find((p) => p.id === id) || null; }
+    function getRuleMeta(min, max) {
+      return PICK_RULES.find((r) => r.min === min && r.max === max) || { min, max, label: `${min}–${max}`, phrase: `${min} or ${max}` };
+    }
+    function withJitter(ms) { return Math.max(400, Math.round(ms * (0.8 + Math.random() * 0.4))); }
+
+    /* ========================================================================
+       3. INITIAL IDENTITY & APPLICATION STATE
+       ======================================================================== */
+    const params = (() => {
+      try { return new URLSearchParams(window.location.search); } catch (e) { return new URLSearchParams(); }
+    })();
+    const isLockedStudent = (params.get('mode') || '').toLowerCase() === 'student';
+    const CLIENT_ID = genId('c');
+    const STUDENT_ID = (() => {
+      const existing = storeGet(window.sessionStorage, KEY_STUDENT);
+      if (existing) return existing;
+      const fresh = genId('st');
+      storeSet(window.sessionStorage, KEY_STUDENT, fresh);
+      return fresh;
+    })();
+
+    const initialRoom = (() => {
+      if (params.get('room')) {
+        const r = normRoom(params.get('room'));
+        if (!isLockedStudent) storeSet(window.localStorage, KEY_ROOM, r);
+        return r;
+      }
+      const saved = storeGet(window.localStorage, KEY_ROOM);
+      if (saved) return normRoom(saved);
+      const fresh = genRoomCode();
+      storeSet(window.localStorage, KEY_ROOM, fresh);
+      return fresh;
+    })();
+
+    const initialDbUrl = (() => {
+      const paramDb = params.has('db') ? params.get('db') : (params.has('relay') ? params.get('relay') : null);
+      if (paramDb !== null) {
+        const low = paramDb.trim().toLowerCase();
+        if (!low || low === 'local' || low === LOCAL_OFF) return '';
+        return sanitizeDbUrl(paramDb);
+      }
+      const saved = storeGet(window.localStorage, KEY_DB);
+      if (saved === LOCAL_OFF) return '';
+      return sanitizeDbUrl(saved) || DEFAULT_DB_URL;
+    })();
+
+    const state = {
+      mode: isLockedStudent ? 'student' : 'board',
+      glassOn: true,
+      showCounts: true,
+      doorsOpen: false,
+      resetArmed: false,
+      resetTimer: null,
+      toastTimer: null,
+      spotPetId: null,
+      config: {
+        sessionId: genId('s'),
+        // Locked student iPads start at 0 so the Smartboard's active session always wins.
+        seq: isLockedStudent ? 0 : 1,
+        updatedAt: isLockedStudent ? 0 : Date.now(),
+        minPicks: 2,
+        maxPicks: 3,
+        locked: false,
+        showLabels: false
+      },
+      // votesBySession[sessionId][studentId] = { studentId, picks, seq, updatedAt }
+      votesBySession: {},
+      prevCounts: { dog: 0, cat: 0, turtle: 0, bird: 0, rabbit: 0, fish: 0 },
+      student: {
+        draft: [],
+        submitted: null,
+        voteSeq: 0,
+        modalOpen: false
+      },
+      share: {
+        open: false,
+        tab: 'qr',
+        zoom: false,
+        showBase: false,
+        customBase: sanitizeBaseUrl(storeGet(window.localStorage, KEY_BASE) || '')
+      },
+      sync: {
+        room: initialRoom,
+        dbUrl: initialDbUrl,
+        status: initialDbUrl ? 'connecting' : 'local',
+        errorDetail: '',
+        channel: null,
+        es: null,
+        sseConnected: false,
+        sseReady: false,
+        roomMissingOnServer: false,
+        reconnectTimer: null,
+        hiddenTimer: null,
+        configRetryTimer: null,
+        backoffMs: 0,
+        backoffUntil: 0
+      }
+    };
+
+    /* ========================================================================
+       4. DOM REFERENCES
+       ======================================================================== */
+    const $ = (id) => document.getElementById(id);
+    const doorOverlay = $('doorOverlay');
+    const brandSub = $('brandSub');
+    const modeSwitch = $('modeSwitch');
+    const modeTabs = Array.from(document.querySelectorAll('.mode-tab'));
+    const boardControls = $('boardControls');
+    const ruleBtn = $('ruleBtn');
+    const rulePill = $('rulePill');
+    const countsBtn = $('countsBtn');
+    const countsPill = $('countsPill');
+    const labelsBtn = $('labelsBtn');
+    const labelsPill = $('labelsPill');
+    const syncBtn = $('syncBtn');
+    const boardSyncDot = $('boardSyncDot');
+    const boardSyncText = $('boardSyncText');
+    const qrBtn = $('qrBtn');
+    const roomCodePill = $('roomCodePill');
+    const glassBtn = $('glassBtn');
+    const glassPill = $('glassPill');
+
+    const studentBanner = $('studentBanner');
+    const bannerRulePill = $('bannerRulePill');
+    const bannerCopy = $('bannerCopy');
+    const pickPips = $('pickPips');
+    const studentSyncDot = $('studentSyncDot');
+    const studentSyncText = $('studentSyncText');
+
+    const cabinetGrid = $('cabinetGrid');
+    const lockedCurtain = $('lockedCurtain');
+
+    const boardPlinth = $('boardPlinth');
+    const boardSummary = $('boardSummary');
+    const lockBtn = $('lockBtn');
+    const resetBtn = $('resetBtn');
+
+    const studentPlinth = $('studentPlinth');
+    const studentPrompt = $('studentPrompt');
+    const viewPicksBtn = $('viewPicksBtn');
+    const clearBtn = $('clearBtn');
+    const submitBtn = $('submitBtn');
+
+    const submittedModal = $('submittedModal');
+    const submittedKicker = $('submittedKicker');
+    const submittedTitle = $('submittedTitle');
+    const submittedRow = $('submittedRow');
+    const submittedNote = $('submittedNote');
+    const changePicksBtn = $('changePicksBtn');
+
+    const spotModal = $('spotModal');
+    const spotCircle = $('spotCircle');
+    const spotName = $('spotName');
+    const spotCount = $('spotCount');
+    const spotSub = $('spotSub');
+    const closeSpotBtn = $('closeSpotBtn');
+
+    const shareModal = $('shareModal');
+    const shareCard = $('shareCard');
+    const tabQr = $('tabQr');
+    const tabSync = $('tabSync');
+    const panelQr = $('panelQr');
+    const panelSync = $('panelSync');
+    const qrBadge = $('qrBadge');
+    const qrSlot = $('qrSlot');
+    const qrUrlText = $('qrUrlText');
+    const qrLocalWarn = $('qrLocalWarn');
+    const qrOffWarn = $('qrOffWarn');
+    const toggleBaseBtn = $('toggleBaseBtn');
+    const baseEditor = $('baseEditor');
+    const baseInput = $('baseInput');
+    const resetBaseBtn = $('resetBaseBtn');
+    const zoomQrBtn = $('zoomQrBtn');
+    const copyQrBtn = $('copyQrBtn');
+
+    const syncStatusBox = $('syncStatusBox');
+    const modalSyncDot = $('modalSyncDot');
+    const modalSyncText = $('modalSyncText');
+    const roomInput = $('roomInput');
+    const newRoomBtn = $('newRoomBtn');
+    const dbInput = $('dbInput');
+    const useDefaultDbBtn = $('useDefaultDbBtn');
+    const connectBtn = $('connectBtn');
+    const goQrBtn = $('goQrBtn');
+    const localOnlyBtn = $('localOnlyBtn');
+    const testMsg = $('testMsg');
+    const closeShareBtn = $('closeShareBtn');
+    const toastEl = $('toast');
+
+    /* ========================================================================
+       5. VISUAL & TALLY HELPERS
+       ======================================================================== */
+    function renderPetArt(el, pet) {
+      if (!el || !pet) return;
+      el.innerHTML = '';
+      if (pet.image) {
+        const img = document.createElement('img');
+        img.src = pet.image;
+        img.alt = '';
+        img.draggable = false;
+        img.onerror = () => { el.innerHTML = pet.svg; };
+        el.appendChild(img);
+      } else {
+        el.innerHTML = pet.svg;
+      }
+    }
+
+    function spawnSparks(cell) {
+      const layer = cell && cell.querySelector('.spark-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      const colors = ['#ffd166', '#ff8fa3', '#4db876', '#5ec2f7', '#f29f3d'];
+      for (let i = 0; i < 8; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'spark';
+        const ang = (Math.PI * 2 * i) / 8 + (Math.random() * 0.3 - 0.15);
+        const dist = 34 + Math.random() * 34;
+        dot.style.background = colors[i % colors.length];
+        dot.style.setProperty('--sx', `${Math.round(Math.cos(ang) * dist)}px`);
+        dot.style.setProperty('--sy', `${Math.round(Math.sin(ang) * dist)}px`);
+        layer.appendChild(dot);
+      }
+      window.setTimeout(() => { layer.innerHTML = ''; }, 760);
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('visible');
+      if (state.toastTimer) window.clearTimeout(state.toastTimer);
+      state.toastTimer = window.setTimeout(() => toastEl.classList.remove('visible'), 2500);
+    }
+
+    function copyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? 'Student link copied!' : 'Copy blocked — copy the URL manually.');
+      } catch (e) {
+        showToast('Copy blocked — copy the URL manually.');
+      }
+    }
+
+    function computeTally() {
+      const counts = { dog: 0, cat: 0, turtle: 0, bird: 0, rabbit: 0, fish: 0 };
+      const votes = state.votesBySession[state.config.sessionId] || {};
+      let students = 0;
+      let totalPicks = 0;
+      Object.values(votes).forEach((v) => {
+        if (!v || !Array.isArray(v.picks) || v.picks.length === 0) return;
+        const clean = sanitizePicks(v.picks, 3);
+        if (clean.length === 0) return;
+        students += 1;
+        clean.forEach((id) => {
+          counts[id] += 1;
+          totalPicks += 1;
+        });
+      });
+      const maxCount = Math.max(0, ...Object.values(counts));
+      return { counts, students, totalPicks, maxCount };
+    }
+
+    function buildStudentUrl() {
+      const base = state.share.customBase || `${window.location.origin}${window.location.pathname}`;
+      const q = new URLSearchParams();
+      q.set('mode', 'student');
+      q.set('room', state.sync.room);
+      if (!state.sync.dbUrl) q.set('db', 'local');
+      else if (state.sync.dbUrl !== DEFAULT_DB_URL) q.set('db', state.sync.dbUrl);
+      return `${base}?${q.toString()}`;
+    }
+
+    /* ========================================================================
+       6. CABINET & UI RENDERING
+       ======================================================================== */
+    function buildCabinetOnce() {
+      cabinetGrid.innerHTML = '';
+      PETS.forEach((pet) => {
+        const cell = document.createElement('div');
+        cell.className = 'cubby';
+        cell.dataset.petId = pet.id;
+        cell.setAttribute('role', 'button');
+        cell.setAttribute('tabindex', '0');
+        cell.style.setProperty('--wall-color', pet.wall);
+        cell.style.setProperty('--pet-accent', pet.accent);
+        cell.innerHTML = `
+          <div class="cubby-aperture">
+            <div class="cubby-interior">
+              <div class="cubby-ceiling"></div>
+              <div class="cubby-floor"></div>
+              <div class="cubby-led"></div>
+              <div class="cubby-glow"></div>
+              <span class="cubby-slot">${pet.slot}</span>
+              <span class="corner-badge hidden"></span>
+              <div class="pet-stage"></div>
+              <div class="spark-layer"></div>
+            </div>
+            <div class="glass-door" aria-hidden="true">
+              <span class="hinge t"></span>
+              <span class="hinge b"></span>
+              <span class="knob"></span>
+            </div>
+          </div>
+          <div class="shelf-beam wood-h">
+            <div class="tally-tray">
+              <div class="tally-fill"></div>
+              <span class="tally-name hidden">${pet.name}</span>
+              <span class="tally-num">0</span>
+              <span class="tally-unit">votes</span>
+            </div>
+            <span class="student-label-pill hidden">${pet.name}</span>
+          </div>
+        `;
+        renderPetArt(cell.querySelector('.pet-stage'), pet);
+        cell.addEventListener('click', () => handleCubbyClick(pet.id));
+        cell.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleCubbyClick(pet.id);
+          }
+        });
+        cabinetGrid.appendChild(cell);
+      });
+    }
+
+    function refreshBoardUi(animateBumps = false) {
+      const { counts, students, totalPicks, maxCount } = computeTally();
+      const rule = getRuleMeta(state.config.minPicks, state.config.maxPicks);
+      const show = state.showCounts;
+
+      if (rulePill) rulePill.textContent = rule.label;
+      if (countsPill) {
+        countsPill.textContent = show ? 'SHOW' : 'HIDE';
+        countsPill.classList.toggle('is-off', !show);
+      }
+      if (labelsPill) {
+        labelsPill.textContent = state.config.showLabels ? 'ON' : 'OFF';
+        labelsPill.classList.toggle('is-off', !state.config.showLabels);
+      }
+      if (roomCodePill) roomCodePill.textContent = state.sync.room;
+      if (lockBtn) {
+        lockBtn.textContent = state.config.locked ? 'Unlock Voting' : 'Lock Voting';
+        lockBtn.className = state.config.locked ? 'btn-primary' : 'btn-secondary';
+      }
+      if (boardSummary) {
+        const sWord = students === 1 ? 'student' : 'students';
+        const pWord = totalPicks === 1 ? 'pick' : 'picks';
+        boardSummary.innerHTML = state.config.locked
+          ? `🔒 Voting locked • <strong>${students}</strong> ${sWord} • <strong>${totalPicks}</strong> ${pWord}`
+          : `<strong>${students}</strong> ${sWord} voted • <strong>${totalPicks}</strong> total ${pWord}`;
+      }
+
+      if (state.mode === 'board') {
+        cabinetGrid.querySelectorAll('.cubby').forEach((cell) => {
+          const id = cell.dataset.petId;
+          const pet = getPet(id);
+          const count = counts[id] || 0;
+          const isLeader = show && maxCount > 0 && count === maxCount;
+          const pct = show && maxCount > 0 ? Math.round((count / maxCount) * 100) : 0;
+
+          cell.classList.remove('is-picked');
+          cell.classList.toggle('is-leader', isLeader);
+          cell.setAttribute('aria-label', `${pet.name}, ${show ? `${count} votes` : 'count hidden'}`);
+
+          const badge = cell.querySelector('.corner-badge');
+          badge.className = isLeader ? 'corner-badge is-top' : 'corner-badge hidden';
+          badge.textContent = isLeader ? '★ Top' : '';
+
+          cell.querySelector('.tally-tray').classList.remove('hidden');
+          cell.querySelector('.student-label-pill').classList.add('hidden');
+          cell.querySelector('.tally-fill').style.width = `${pct}%`;
+
+          const nameEl = cell.querySelector('.tally-name');
+          nameEl.classList.toggle('hidden', !state.config.showLabels);
+
+          cell.querySelector('.tally-num').textContent = show ? String(count) : '?';
+          cell.querySelector('.tally-unit').textContent = show ? (count === 1 ? 'vote' : 'votes') : 'hidden';
+
+          if (animateBumps && show && count !== state.prevCounts[id]) {
+            cell.classList.remove('is-bump');
+            void cell.offsetWidth;
+            cell.classList.add('is-bump');
+            if (count > state.prevCounts[id]) spawnSparks(cell);
+          }
+        });
+      }
+
+      state.prevCounts = Object.assign({}, counts);
+
+      if (state.spotPetId && spotModal && spotModal.classList.contains('visible')) {
+        updateSpotModal(state.spotPetId, counts, students);
+      }
+    }
+
+    function refreshStudentUi() {
+      if (state.mode !== 'student') return;
+      const { minPicks, maxPicks, locked, showLabels } = state.config;
+      const rule = getRuleMeta(minPicks, maxPicks);
+      const draft = state.student.draft;
+      const count = draft.length;
+      const valid = count >= minPicks && count <= maxPicks;
+      const hasSub = Array.isArray(state.student.submitted) && state.student.submitted.length >= minPicks;
+      const waitingBoard = isLockedStudent && Boolean(state.sync.dbUrl) && state.config.updatedAt === 0;
+
+      studentBanner.classList.remove('hidden', 'is-ready', 'is-locked');
+      if (locked || waitingBoard) studentBanner.classList.add('is-locked');
+      else if (valid) studentBanner.classList.add('is-ready');
+
+      bannerRulePill.textContent = locked ? 'Locked' : (waitingBoard ? 'Waiting…' : `Pick ${rule.label}`);
+      bannerCopy.textContent = locked
+        ? 'Voting is closed — look up at the Smartboard!'
+        : (waitingBoard
+          ? (state.sync.roomMissingOnServer ? `Waiting for Smartboard room ${state.sync.room}…` : 'Connecting to Smartboard room…')
+          : `Tap ${rule.phrase} animals, then press Submit Picks!`);
+
+      pickPips.innerHTML = '';
+      for (let i = 0; i < maxPicks; i++) {
+        const pip = document.createElement('span');
+        pip.className = 'pick-pip' + (i >= minPicks ? ' is-optional' : '') + (i < count ? ' is-filled' : '');
+        pickPips.appendChild(pip);
+      }
+
+      cabinetGrid.querySelectorAll('.cubby').forEach((cell) => {
+        const id = cell.dataset.petId;
+        const pet = getPet(id);
+        const order = draft.indexOf(id);
+        const picked = order !== -1;
+
+        cell.classList.remove('is-leader');
+        cell.classList.toggle('is-picked', picked);
+        cell.setAttribute('aria-label', `${showLabels ? pet.name : `Animal ${pet.slot}`}${picked ? `, selected ${order + 1}` : ''}`);
+        cell.setAttribute('aria-pressed', picked ? 'true' : 'false');
+
+        const badge = cell.querySelector('.corner-badge');
+        badge.className = picked ? 'corner-badge is-check' : 'corner-badge hidden';
+        badge.textContent = picked ? `#${order + 1} ✓` : '';
+
+        cell.querySelector('.tally-tray').classList.add('hidden');
+        const lbl = cell.querySelector('.student-label-pill');
+        lbl.classList.toggle('hidden', !showLabels);
+      });
+
+      if (locked) studentPrompt.textContent = 'Voting is locked by the teacher.';
+      else if (waitingBoard) studentPrompt.textContent = 'Connecting to Smartboard…';
+      else if (count < minPicks) studentPrompt.textContent = `${count} of ${rule.label} picked — choose ${minPicks - count} more`;
+      else studentPrompt.textContent = `${count} picked — ready!`;
+
+      viewPicksBtn.classList.toggle('hidden', !hasSub);
+      clearBtn.disabled = locked || count === 0;
+      submitBtn.disabled = locked || waitingBoard || !valid;
+      submitBtn.textContent = waitingBoard ? 'Waiting…' : (hasSub ? 'Update Picks' : 'Submit Picks');
+
+      if (locked) {
+        if (hasSub) {
+          lockedCurtain.classList.add('hidden');
+          openSubmittedModal();
+        } else {
+          closeSubmittedModal();
+          lockedCurtain.classList.remove('hidden');
+        }
+      } else {
+        lockedCurtain.classList.add('hidden');
+        if (state.student.modalOpen) renderSubmittedModal();
+      }
+    }
+
+    function openSubmittedModal() {
+      state.student.modalOpen = true;
+      renderSubmittedModal();
+      submittedModal.classList.add('visible');
+    }
+
+    function closeSubmittedModal() {
+      state.student.modalOpen = false;
+      submittedModal.classList.remove('visible');
+    }
+
+    function renderSubmittedModal() {
+      const picks = state.student.submitted || [];
+      const locked = state.config.locked;
+      submittedKicker.textContent = locked ? 'VOTING LOCKED' : 'SENT TO SMARTBOARD';
+      submittedTitle.textContent = locked ? 'Your Final Picks' : 'Picks Sent!';
+      submittedNote.textContent = locked
+        ? 'Look up at the Smartboard to see the class results!'
+        : 'You can change your picks anytime until the teacher locks voting.';
+      changePicksBtn.classList.toggle('hidden', locked);
+
+      submittedRow.innerHTML = '';
+      picks.forEach((id) => {
+        const pet = getPet(id);
+        if (!pet) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'picked-item';
+        wrap.innerHTML = `<div class="picked-circle"></div>${state.config.showLabels ? `<span class="picked-tag">${pet.name}</span>` : ''}`;
+        renderPetArt(wrap.querySelector('.picked-circle'), pet);
+        submittedRow.appendChild(wrap);
+      });
+    }
+
+    function updateSpotModal(petId, counts, students) {
+      const pet = getPet(petId);
+      if (!pet) return;
+      const count = counts[petId] || 0;
+      const pct = students > 0 ? Math.round((count / students) * 100) : 0;
+      spotCircle.style.setProperty('--wall-color', pet.wall);
+      renderPetArt(spotCircle, pet);
+      spotName.textContent = pet.name;
+      spotCount.textContent = state.showCounts ? String(count) : '?';
+      spotSub.textContent = state.showCounts
+        ? `${count} of ${students} ${students === 1 ? 'student' : 'students'} (${pct}%)`
+        : 'Counts are currently hidden';
+    }
+
+    function openSpotModal(petId) {
+      if (isLockedStudent || !spotModal) return;
+      state.spotPetId = petId;
+      const { counts, students } = computeTally();
+      updateSpotModal(petId, counts, students);
+      spotModal.classList.add('visible');
+    }
+
+    function setMode(next) {
+      const target = isLockedStudent ? 'student' : (next === 'student' ? 'student' : 'board');
+      state.mode = target;
+      document.body.classList.toggle('mode-board', target === 'board');
+      document.body.classList.toggle('mode-student', target === 'student');
+      brandSub.textContent = target === 'board' ? 'Pet Tally' : 'Student Picker';
+      if (boardControls) boardControls.classList.toggle('hidden', target !== 'board');
+      boardPlinth.classList.toggle('hidden', target !== 'board');
+      studentPlinth.classList.toggle('hidden', target !== 'student');
+      studentBanner.classList.toggle('hidden', target !== 'student');
+      lockedCurtain.classList.add('hidden');
+      if (target !== 'student') submittedModal.classList.remove('visible');
+      if (target !== 'board' && spotModal) spotModal.classList.remove('visible');
+
+      modeTabs.forEach((t) => {
+        const active = t.dataset.mode === target;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      if (target === 'board') refreshBoardUi(false);
+      else refreshStudentUi();
+      updateSyncUi();
+    }
+
+    function handleCubbyClick(petId) {
+      if (state.mode === 'board') {
+        openSpotModal(petId);
+        return;
+      }
+      if (state.config.locked) return;
+      const { maxPicks } = state.config;
+      const idx = state.student.draft.indexOf(petId);
+      if (idx !== -1) {
+        state.student.draft.splice(idx, 1);
+      } else {
+        if (state.student.draft.length >= maxPicks) {
+          showToast(`Max ${maxPicks} animals — tap one to unselect it first.`);
+          return;
+        }
+        state.student.draft.push(petId);
+        const cell = cabinetGrid.querySelector(`.cubby[data-pet-id="${petId}"]`);
+        spawnSparks(cell);
+      }
+      refreshStudentUi();
+    }
+
+    /* ========================================================================
+       7. BOARD & STUDENT ACTIONS
+       ======================================================================== */
+    function buildConfigPayload() {
+      return {
+        type: 'POLL_CONFIG',
+        senderId: CLIENT_ID,
+        room: state.sync.room,
+        sessionId: state.config.sessionId,
+        seq: state.config.seq,
+        updatedAt: state.config.updatedAt,
+        minPicks: state.config.minPicks,
+        maxPicks: state.config.maxPicks,
+        locked: state.config.locked,
+        showLabels: state.config.showLabels
+      };
+    }
+
+    function publishConfig() {
+      if (isLockedStudent) return;
+      state.config.seq += 1;
+      state.config.updatedAt = Math.max(Date.now(), state.config.updatedAt + 1);
+      const payload = buildConfigPayload();
+      saveLocalSnapshot();
+      sendLocal(payload);
+      if (state.sync.dbUrl) pushConfig(payload);
+      refreshBoardUi(false);
+    }
+
+    function cyclePickRule() {
+      const idx = PICK_RULES.findIndex((r) => r.min === state.config.minPicks && r.max === state.config.maxPicks);
+      const next = PICK_RULES[(idx + 1) % PICK_RULES.length];
+      state.config.minPicks = next.min;
+      state.config.maxPicks = next.max;
+      if (state.student.draft.length > next.max) state.student.draft = state.student.draft.slice(0, next.max);
+      publishConfig();
+      showToast(`Students now pick ${next.phrase} animals`);
+    }
+
+    function handleResetTally() {
+      if (!state.resetArmed) {
+        state.resetArmed = true;
+        resetBtn.textContent = 'Tap Again to Reset';
+        if (state.resetTimer) window.clearTimeout(state.resetTimer);
+        state.resetTimer = window.setTimeout(() => {
+          state.resetArmed = false;
+          resetBtn.textContent = 'Reset Tally';
+        }, 3500);
+        return;
+      }
+      state.resetArmed = false;
+      if (state.resetTimer) window.clearTimeout(state.resetTimer);
+      resetBtn.textContent = 'Reset Tally';
+
+      state.config.sessionId = genId('s');
+      state.config.locked = false;
+      state.votesBySession = {};
+      state.prevCounts = { dog: 0, cat: 0, turtle: 0, bird: 0, rabbit: 0, fish: 0 };
+      state.student.draft = [];
+      state.student.submitted = null;
+      state.student.modalOpen = false;
+      publishConfig();
+      showToast('Tally cleared — ready for a new vote!');
+    }
+
+    function submitStudentPicks() {
+      if (state.mode !== 'student' || state.config.locked) return;
+      if (isLockedStudent && state.sync.dbUrl && state.config.updatedAt === 0) {
+        showToast('Still connecting to the Smartboard — try again in a second!');
+        pullFirebase(true);
+        return;
+      }
+      const { minPicks, maxPicks, sessionId } = state.config;
+      const picks = sanitizePicks(state.student.draft, maxPicks);
+      if (picks.length < minPicks) {
+        showToast(`Please pick at least ${minPicks} animals.`);
+        return;
+      }
+      state.student.voteSeq += 1;
+      state.student.submitted = picks.slice();
+      const vote = {
+        type: 'STUDENT_VOTE',
+        senderId: CLIENT_ID,
+        room: state.sync.room,
+        sessionId,
+        studentId: STUDENT_ID,
+        picks,
+        seq: state.student.voteSeq,
+        updatedAt: Date.now()
+      };
+      recordVote(vote);
+      saveLocalSnapshot();
+      sendLocal(vote);
+      openSubmittedModal();
+      refreshStudentUi();
+      if (state.sync.dbUrl) pushVote(vote);
+    }
+
+    /* ========================================================================
+       8. MERGE INCOMING CONFIG & VOTES
+       ======================================================================== */
+    function applyConfig(incoming) {
+      if (!incoming || !incoming.sessionId) return false;
+      const inTime = Number(incoming.updatedAt) || 0;
+      const inSeq = Number(incoming.seq) || 0;
+      if (inTime < state.config.updatedAt) return false;
+      if (inTime === state.config.updatedAt && inSeq <= state.config.seq) return false;
+
+      const sessionChanged = incoming.sessionId !== state.config.sessionId;
+      const minP = Math.max(1, Math.min(3, parseInt(incoming.minPicks, 10) || 2));
+      const maxP = Math.max(minP, Math.min(3, parseInt(incoming.maxPicks, 10) || 3));
+
+      state.config = {
+        sessionId: String(incoming.sessionId),
+        seq: inSeq,
+        updatedAt: inTime,
+        minPicks: minP,
+        maxPicks: maxP,
+        locked: Boolean(incoming.locked),
+        showLabels: Boolean(incoming.showLabels)
+      };
+      state.sync.roomMissingOnServer = false;
+
+      if (sessionChanged) {
+        state.student.draft = [];
+        state.student.submitted = null;
+        state.student.modalOpen = false;
+        state.prevCounts = { dog: 0, cat: 0, turtle: 0, bird: 0, rabbit: 0, fish: 0 };
+        closeSubmittedModal();
+      } else if (state.student.draft.length > maxP) {
+        state.student.draft = state.student.draft.slice(0, maxP);
+      }
+
+      saveLocalSnapshot();
+      refreshBoardUi(false);
+      refreshStudentUi();
+      return true;
+    }
+
+    function recordVote(vote) {
+      if (!vote || !vote.sessionId || !vote.studentId || !Array.isArray(vote.picks)) return false;
+      const sid = String(vote.sessionId);
+      const stId = String(vote.studentId);
+      if (!state.votesBySession[sid]) state.votesBySession[sid] = {};
+      const prev = state.votesBySession[sid][stId];
+      const inTime = Number(vote.updatedAt) || 0;
+      const inSeq = Number(vote.seq) || 0;
+      if (prev && (inTime < (prev.updatedAt || 0) || (inTime === (prev.updatedAt || 0) && inSeq <= (prev.seq || 0)))) {
+        return false;
+      }
+      state.votesBySession[sid][stId] = {
+        studentId: stId,
+        picks: sanitizePicks(vote.picks, 3),
+        seq: inSeq,
+        updatedAt: inTime
+      };
+      return true;
+    }
+
+    function applyRoomSnapshot(data, animate) {
+      if (!data || typeof data !== 'object') return;
+      if (data.config && typeof data.config === 'object') applyConfig(data.config);
+      if (isLockedStudent || !data.votes || typeof data.votes !== 'object') return;
+
+      const sid = state.config.sessionId;
+      let changed = false;
+      const bucket = data.votes[sid];
+      if (bucket && typeof bucket === 'object' && !Array.isArray(bucket.picks)) {
+        Object.entries(bucket).forEach(([stId, v]) => {
+          if (v && recordVote(Object.assign({ sessionId: sid, studentId: v.studentId || stId }, v))) changed = true;
+        });
+      }
+      if (changed) {
+        saveLocalSnapshot();
+        refreshBoardUi(animate);
+      }
+    }
+
+    /* ========================================================================
+       9. FIREBASE REALTIME DATABASE SSE SYNC + LOCAL CROSS-TAB SYNC
+       ======================================================================== */
+    function getFirebaseUrls(dbUrl, room, sessionId, studentId) {
+      const u = new URL(dbUrl);
+      const base = `${u.origin}${u.pathname.replace(/\.json$/i, '').replace(/\/+$/, '')}/paw-haven-tally/${encodeURIComponent(room)}`;
+      const q = u.search || '';
+      return {
+        configUrl: `${base}/config.json${q}`,
+        roomUrl: `${base}.json${q}`,
+        voteUrl: `${base}/votes/${encodeURIComponent(sessionId || '')}/${encodeURIComponent(studentId || '')}.json${q}`,
+        listenUrl: isLockedStudent ? `${base}/config.json${q}` : `${base}.json${q}`
+      };
+    }
+
+    function clearTimer(name) {
+      if (state.sync[name]) {
+        window.clearTimeout(state.sync[name]);
+        state.sync[name] = null;
+      }
+    }
+    function resetBackoff() { state.sync.backoffMs = 0; state.sync.backoffUntil = 0; }
+    function nextBackoff() {
+      state.sync.backoffMs = state.sync.backoffMs ? Math.min(state.sync.backoffMs * 2, BACKOFF_MAX_MS) : BACKOFF_BASE_MS;
+      const wait = withJitter(state.sync.backoffMs);
+      state.sync.backoffUntil = Date.now() + wait;
+      return wait;
+    }
+
+    function updateSyncUi() {
+      const hasDb = Boolean(state.sync.dbUrl);
+      const st = hasDb ? state.sync.status : 'local';
+      const dot = `sync-dot is-${st}`;
+      const bText = st === 'live' ? 'Live' : (st === 'connecting' ? 'Syncing…' : (st === 'error' ? 'Retry' : 'Local'));
+      const sText = st === 'live' ? `Live • ${state.sync.room}` : (st === 'connecting' ? `Syncing…` : (st === 'error' ? 'Sync Error' : 'Local Only'));
+      const mText = st === 'live'
+        ? `Connected live to Firebase • Room ${state.sync.room}`
+        : (st === 'connecting'
+          ? `Connecting to Firebase for room ${state.sync.room}…`
+          : (st === 'error' ? (state.sync.errorDetail || 'Connection failed — tap Connect & Test.') : 'Same-browser tabs only (Firebase off)'));
+
+      if (boardSyncDot) boardSyncDot.className = dot;
+      if (boardSyncText) boardSyncText.textContent = bText;
+      if (studentSyncDot) studentSyncDot.className = dot;
+      if (studentSyncText) studentSyncText.textContent = sText;
+      if (modalSyncDot) modalSyncDot.className = dot;
+      if (modalSyncText) modalSyncText.textContent = mText;
+      if (syncStatusBox) {
+        syncStatusBox.className = `notice${st === 'live' ? ' is-live' : (st === 'error' ? ' is-err' : '')}`;
+      }
+      if (roomCodePill) roomCodePill.textContent = state.sync.room;
+    }
+
+    async function firebasePut(url, payload) {
+      try {
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          cache: 'no-store'
+        });
+        if (!res.ok) {
+          const denied = res.status === 401 || res.status === 403;
+          const reason = denied
+            ? `Permission denied (HTTP ${res.status}) — allow read/write on "paw-haven-tally" in Firebase Rules and click Publish.`
+            : `HTTP ${res.status} writing to Firebase.`;
+          state.sync.status = 'error';
+          state.sync.errorDetail = reason;
+          updateSyncUi();
+          return { ok: false, denied, reason };
+        }
+        resetBackoff();
+        state.sync.status = 'live';
+        state.sync.errorDetail = '';
+        updateSyncUi();
+        return { ok: true };
+      } catch (e) {
+        const reason = 'Network error reaching Firebase (check Wi-Fi or firewall).';
+        state.sync.status = 'error';
+        state.sync.errorDetail = reason;
+        updateSyncUi();
+        return { ok: false, denied: false, reason };
+      }
+    }
+
+    async function pushConfig(payload, attempt = 0, manual = false) {
+      if (!state.sync.dbUrl) return { ok: false, reason: 'Firebase URL is empty.' };
+      clearTimer('configRetryTimer');
+      const urls = getFirebaseUrls(state.sync.dbUrl, state.sync.room);
+      const res = await firebasePut(urls.configUrl, payload);
+      if (!res.ok && !res.denied && !manual && attempt < 2 && state.sync.dbUrl) {
+        state.sync.configRetryTimer = window.setTimeout(() => {
+          state.sync.configRetryTimer = null;
+          if (!isLockedStudent && state.sync.dbUrl) pushConfig(buildConfigPayload(), attempt + 1, false);
+        }, withJitter(1800 * (attempt + 1)));
+      }
+      return res;
+    }
+
+    async function pushVote(vote, attempt = 0) {
+      if (!state.sync.dbUrl) return;
+      const urls = getFirebaseUrls(state.sync.dbUrl, state.sync.room, vote.sessionId, vote.studentId);
+      const res = await firebasePut(urls.voteUrl, vote);
+      if (!res.ok) {
+        if (res.denied) showToast('Could not send picks — Firebase permission denied.');
+        else if (attempt < 2) window.setTimeout(() => pushVote(vote, attempt + 1), withJitter(1600 * (attempt + 1)));
+        else showToast('Could not reach Smartboard — tap Change Picks → Update.');
+      }
+    }
+
+    async function pullFirebase(bypassBackoff = false) {
+      if (!state.sync.dbUrl) return { ok: false, reason: 'Firebase URL is empty.' };
+      if (!bypassBackoff && Date.now() < state.sync.backoffUntil) return { ok: false, reason: state.sync.errorDetail };
+      try {
+        const urls = getFirebaseUrls(state.sync.dbUrl, state.sync.room);
+        const res = await fetch(urls.listenUrl, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) {
+          const denied = res.status === 401 || res.status === 403;
+          const reason = denied
+            ? `Permission denied (HTTP ${res.status}) — allow read/write on "paw-haven-tally" in Firebase Rules and click Publish.`
+            : `HTTP ${res.status} reading from Firebase.`;
+          state.sync.status = 'error';
+          state.sync.errorDetail = reason;
+          updateSyncUi();
+          return { ok: false, denied, reason };
+        }
+        const data = await res.json();
+        if (isLockedStudent) {
+          if (data && typeof data === 'object') applyConfig(data);
+          else { state.sync.roomMissingOnServer = true; refreshStudentUi(); }
+        } else if (data && typeof data === 'object') {
+          applyRoomSnapshot(data, state.sync.sseReady);
+        }
+        resetBackoff();
+        state.sync.status = 'live';
+        state.sync.errorDetail = '';
+        updateSyncUi();
+        return { ok: true };
+      } catch (e) {
+        const reason = 'Could not read Firebase (offline, firewall, or CORS).';
+        state.sync.status = 'error';
+        state.sync.errorDetail = reason;
+        updateSyncUi();
+        return { ok: false, denied: false, reason };
+      }
+    }
+
+    function handleSseFrame(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      const path = String(msg.path || '/');
+      const data = msg.data;
+      const animate = state.sync.sseReady;
+
+      if (path === '/') {
+        if (isLockedStudent) {
+          if (data && typeof data === 'object') applyConfig(data);
+          else { state.sync.roomMissingOnServer = true; refreshStudentUi(); }
+        } else if (data && typeof data === 'object') {
+          applyRoomSnapshot(data, animate);
+        }
+        state.sync.sseReady = true;
+        return;
+      }
+
+      if (isLockedStudent) {
+        pullFirebase(true);
+        return;
+      }
+
+      if (path === '/config' && data && typeof data === 'object') {
+        applyConfig(data);
+        return;
+      }
+      if (path.startsWith('/config/')) {
+        pullFirebase(true);
+        return;
+      }
+      if (path === '/votes' && data && typeof data === 'object') {
+        applyRoomSnapshot({ votes: data }, animate);
+        return;
+      }
+
+      const item = /^\/votes\/([^/]+)\/([^/]+)$/.exec(path);
+      if (item) {
+        const sid = decodeURIComponent(item[1]);
+        const stId = decodeURIComponent(item[2]);
+        if (data === null) {
+          if (state.votesBySession[sid] && state.votesBySession[sid][stId]) {
+            delete state.votesBySession[sid][stId];
+            if (sid === state.config.sessionId) { saveLocalSnapshot(); refreshBoardUi(true); }
+          }
+        } else if (data && Array.isArray(data.picks)) {
+          if (recordVote(Object.assign({ sessionId: sid, studentId: data.studentId || stId }, data)) && sid === state.config.sessionId) {
+            saveLocalSnapshot();
+            refreshBoardUi(true);
+          }
+        }
+        return;
+      }
+
+      const bucket = /^\/votes\/([^/]+)$/.exec(path);
+      if (bucket && data && typeof data === 'object') {
+        const sid = decodeURIComponent(bucket[1]);
+        let changed = false;
+        Object.entries(data).forEach(([stId, v]) => {
+          if (v && recordVote(Object.assign({ sessionId: sid, studentId: v.studentId || stId }, v))) changed = true;
+        });
+        if (changed && sid === state.config.sessionId) { saveLocalSnapshot(); refreshBoardUi(animate); }
+        return;
+      }
+
+      pullFirebase(true);
+    }
+
+    function stopStream() {
+      state.sync.sseConnected = false;
+      if (state.sync.es) {
+        try { state.sync.es.close(); } catch (e) { /* ignore */ }
+        state.sync.es = null;
+      }
+    }
+
+    function openStream(delayMs = 0) {
+      clearTimer('reconnectTimer');
+      stopStream();
+      if (!state.sync.dbUrl || document.hidden || typeof window.EventSource !== 'function') return;
+
+      const wait = Math.max(delayMs, state.sync.backoffUntil - Date.now());
+      if (wait > 0) {
+        state.sync.reconnectTimer = window.setTimeout(() => { state.sync.reconnectTimer = null; openStream(0); }, wait);
+        return;
+      }
+
+      let listenUrl;
+      try { listenUrl = getFirebaseUrls(state.sync.dbUrl, state.sync.room).listenUrl; } catch (e) { return; }
+
+      try {
+        const es = new EventSource(listenUrl);
+        state.sync.es = es;
+        const onData = (ev) => {
+          if (!ev || !ev.data) return;
+          try { handleSseFrame(JSON.parse(ev.data)); } catch (e) { /* ignore keepalive */ }
+        };
+        const onDenied = () => {
+          stopStream();
+          state.sync.status = 'error';
+          state.sync.errorDetail = 'Firebase access denied — allow read/write on "paw-haven-tally" in Rules and click Publish.';
+          updateSyncUi();
+        };
+
+        es.onopen = () => {
+          state.sync.sseConnected = true;
+          resetBackoff();
+          state.sync.status = 'live';
+          state.sync.errorDetail = '';
+          updateSyncUi();
+        };
+        es.addEventListener('put', onData);
+        es.addEventListener('patch', onData);
+        es.addEventListener('cancel', onDenied);
+        es.addEventListener('auth_revoked', onDenied);
+        es.onerror = () => {
+          const wasUp = state.sync.sseConnected;
+          stopStream();
+          if (!state.sync.dbUrl || document.hidden) return;
+          const retryIn = nextBackoff();
+          state.sync.status = 'error';
+          state.sync.errorDetail = `Stream paused — retrying in ${Math.ceil(retryIn / 1000)}s.`;
+          updateSyncUi();
+          state.sync.reconnectTimer = window.setTimeout(async () => {
+            state.sync.reconnectTimer = null;
+            if (!state.sync.dbUrl || document.hidden || state.sync.sseConnected) return;
+            if (!wasUp) {
+              const check = await pullFirebase(true);
+              if (!check.ok) {
+                if (!check.denied && state.sync.dbUrl && !document.hidden) openStream(nextBackoff());
+                return;
+              }
+            }
+            openStream(0);
+          }, retryIn);
+        };
+      } catch (e) {
+        pullFirebase(false);
+      }
+    }
+
+    /* Local same-browser BroadcastChannel + localStorage fallback for testing side by side */
+    function saveLocalSnapshot() {
+      const sid = state.config.sessionId;
+      const snap = { config: buildConfigPayload(), votes: { [sid]: state.votesBySession[sid] || {} } };
+      storeSet(window.localStorage, `${SNAP_PREFIX}${state.sync.room}`, JSON.stringify(snap));
+    }
+    function loadLocalSnapshot() {
+      const raw = storeGet(window.localStorage, `${SNAP_PREFIX}${state.sync.room}`);
+      if (!raw) return;
+      try { applyRoomSnapshot(JSON.parse(raw), false); } catch (e) { /* ignore */ }
+    }
+    function sendLocal(msg) {
+      if (!state.sync.channel) return;
+      try { state.sync.channel.postMessage(msg); } catch (e) { /* ignore */ }
+    }
+    function initLocalChannel() {
+      if (state.sync.channel) {
+        try { state.sync.channel.close(); } catch (e) { /* ignore */ }
+        state.sync.channel = null;
+      }
+      if (typeof window.BroadcastChannel !== 'function') return;
+      try {
+        const ch = new BroadcastChannel(CHANNEL_NAME);
+        ch.onmessage = (ev) => {
+          const msg = ev && ev.data;
+          if (!msg || msg.senderId === CLIENT_ID || normRoom(msg.room) !== state.sync.room) return;
+          if (msg.type === 'POLL_CONFIG') applyConfig(msg);
+          else if (msg.type === 'STUDENT_VOTE' && !isLockedStudent) {
+            if (recordVote(msg) && msg.sessionId === state.config.sessionId) {
+              saveLocalSnapshot();
+              refreshBoardUi(true);
+            }
+          } else if (msg.type === 'REQUEST_STATE' && !isLockedStudent) {
+            sendLocal(buildConfigPayload());
+          }
+        };
+        state.sync.channel = ch;
+      } catch (e) {
+        state.sync.channel = null;
+      }
+    }
+
+    /* ========================================================================
+       10. QR CODE & FIREBASE SYNC MODAL
+       ======================================================================== */
+    function renderQr(url) {
+      qrSlot.innerHTML = '';
+      if (typeof window.qrcode !== 'function') {
+        qrSlot.textContent = 'QR library offline — use Copy Student Link.';
+        return;
+      }
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(url, 'Byte');
+        qr.make();
+        const n = qr.getModuleCount();
+        const pad = 3;
+        const size = n + pad * 2;
+        let d = '';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (qr.isDark(r, c)) d += `M${c + pad},${r + pad}h1v1h-1z`;
+          }
+        }
+        qrSlot.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#2b1b11"/></svg>`;
+      } catch (e) {
+        qrSlot.textContent = 'Link too long for QR — use Copy Student Link.';
+      }
+    }
+
+    function updateShareModal() {
+      if (isLockedStudent || !shareModal) return;
+      const isQr = state.share.tab === 'qr';
+      tabQr.classList.toggle('is-active', isQr);
+      tabSync.classList.toggle('is-active', !isQr);
+      tabQr.setAttribute('aria-selected', isQr ? 'true' : 'false');
+      tabSync.setAttribute('aria-selected', !isQr ? 'true' : 'false');
+      panelQr.classList.toggle('hidden', !isQr);
+      panelSync.classList.toggle('hidden', isQr);
+      shareCard.classList.toggle('is-zoom', isQr && state.share.zoom);
+      localOnlyBtn.classList.toggle('hidden', !state.sync.dbUrl);
+      goQrBtn.classList.toggle('hidden', state.sync.status !== 'live');
+      updateSyncUi();
+
+      if (!isQr) return;
+      const url = buildStudentUrl();
+      const localHost = isLocalUrl(state.share.customBase || window.location.href);
+      qrBadge.textContent = `Safe for iPads • Room ${state.sync.room}`;
+      qrUrlText.textContent = url;
+      renderQr(url);
+      qrLocalWarn.classList.toggle('hidden', !localHost);
+      qrOffWarn.classList.toggle('hidden', Boolean(state.sync.dbUrl));
+      baseEditor.classList.toggle('hidden', !(state.share.showBase || localHost));
+      toggleBaseBtn.classList.toggle('hidden', localHost);
+      resetBaseBtn.classList.toggle('hidden', !state.share.customBase);
+      zoomQrBtn.textContent = state.share.zoom ? 'Normal Size' : 'Enlarge QR';
+    }
+
+    function openShareModal(tab = 'qr') {
+      if (isLockedStudent || !shareModal) return;
+      state.share.open = true;
+      state.share.tab = tab;
+      roomInput.value = state.sync.room;
+      dbInput.value = state.sync.dbUrl;
+      baseInput.value = state.share.customBase;
+      testMsg.classList.add('hidden');
+      updateShareModal();
+      shareModal.classList.add('visible');
+    }
+
+    function closeShareModal() {
+      state.share.open = false;
+      state.share.zoom = false;
+      if (shareModal) shareModal.classList.remove('visible');
+    }
+
+    async function handleConnectFirebase() {
+      const room = normRoom(roomInput.value || state.sync.room);
+      const dbUrl = sanitizeDbUrl(dbInput.value);
+      roomInput.value = room;
+      if (!dbUrl) {
+        testMsg.textContent = 'Enter a valid Firebase Realtime Database URL (*.firebasedatabase.app or *.firebaseio.com), or tap Use Default.';
+        testMsg.style.color = '#b5421f';
+        testMsg.classList.remove('hidden');
+        return;
+      }
+
+      state.sync.room = room;
+      state.sync.dbUrl = dbUrl;
+      state.sync.sseReady = false;
+      resetBackoff();
+      state.sync.status = 'connecting';
+      storeSet(window.localStorage, KEY_ROOM, room);
+      storeSet(window.localStorage, KEY_DB, dbUrl);
+      dbInput.value = dbUrl;
+      initLocalChannel();
+      updateSyncUi();
+
+      testMsg.textContent = 'Testing two-way Firebase send & read…';
+      testMsg.style.color = 'var(--cocoa-soft)';
+      testMsg.classList.remove('hidden');
+
+      state.config.seq += 1;
+      state.config.updatedAt = Math.max(Date.now(), state.config.updatedAt + 1);
+      saveLocalSnapshot();
+
+      const w = await pushConfig(buildConfigPayload(), 0, true);
+      if (!w.ok) {
+        testMsg.textContent = `Send failed: ${w.reason}`;
+        testMsg.style.color = '#b5421f';
+        return;
+      }
+      const r = await pullFirebase(true);
+      if (!r.ok) {
+        testMsg.textContent = `Sent OK, read failed: ${r.reason}`;
+        testMsg.style.color = '#b5421f';
+        return;
+      }
+
+      openStream(0);
+      updateShareModal();
+      testMsg.textContent = `Verified! Room ${room} is live on Firebase.`;
+      testMsg.style.color = '#217342';
+      showToast(`Firebase live — Room ${room}`);
+    }
+
+    function handleNewRoom() {
+      state.sync.room = genRoomCode();
+      state.sync.sseReady = false;
+      state.config.sessionId = genId('s');
+      state.config.locked = false;
+      state.votesBySession = {};
+      state.prevCounts = { dog: 0, cat: 0, turtle: 0, bird: 0, rabbit: 0, fish: 0 };
+      state.student.draft = [];
+      state.student.submitted = null;
+      resetBackoff();
+      storeSet(window.localStorage, KEY_ROOM, state.sync.room);
+      roomInput.value = state.sync.room;
+      initLocalChannel();
+      publishConfig();
+      if (state.sync.dbUrl) openStream(0);
+      updateShareModal();
+      showToast(`New room: ${state.sync.room}`);
+    }
+
+    /* ========================================================================
+       11. ENTRANCE DOORS, EVENTS & INIT
+       ======================================================================== */
+    function openDoors() {
+      if (state.doorsOpen) return;
+      state.doorsOpen = true;
+      doorOverlay.classList.add('is-open');
+      document.body.classList.add('doors-open');
+    }
+
+    function bindEvents() {
+      doorOverlay.addEventListener('click', openDoors);
+      doorOverlay.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDoors(); }
+      });
+
+      modeTabs.forEach((t) => t.addEventListener('click', () => setMode(t.dataset.mode)));
+
+      glassBtn.addEventListener('click', () => {
+        state.glassOn = !state.glassOn;
+        document.body.classList.toggle('glass-off', !state.glassOn);
+        glassPill.textContent = state.glassOn ? 'ON' : 'OFF';
+        glassPill.classList.toggle('is-off', !state.glassOn);
+      });
+
+      if (!isLockedStudent) {
+        ruleBtn.addEventListener('click', cyclePickRule);
+        countsBtn.addEventListener('click', () => { state.showCounts = !state.showCounts; refreshBoardUi(false); });
+        labelsBtn.addEventListener('click', () => { state.config.showLabels = !state.config.showLabels; publishConfig(); });
+        lockBtn.addEventListener('click', () => {
+          state.config.locked = !state.config.locked;
+          publishConfig();
+          showToast(state.config.locked ? 'Voting locked' : 'Voting unlocked');
+        });
+        resetBtn.addEventListener('click', handleResetTally);
+        syncBtn.addEventListener('click', () => openShareModal('sync'));
+        qrBtn.addEventListener('click', () => openShareModal('qr'));
+
+        closeSpotBtn.addEventListener('click', () => spotModal.classList.remove('visible'));
+        spotModal.addEventListener('click', (e) => { if (e.target === spotModal) spotModal.classList.remove('visible'); });
+
+        tabQr.addEventListener('click', () => { state.share.tab = 'qr'; updateShareModal(); });
+        tabSync.addEventListener('click', () => { state.share.tab = 'sync'; state.share.zoom = false; updateShareModal(); });
+        zoomQrBtn.addEventListener('click', () => { state.share.zoom = !state.share.zoom; updateShareModal(); });
+        copyQrBtn.addEventListener('click', () => copyText(buildStudentUrl()));
+        toggleBaseBtn.addEventListener('click', () => { state.share.showBase = !state.share.showBase; updateShareModal(); });
+        baseInput.addEventListener('input', () => {
+          const clean = sanitizeBaseUrl(baseInput.value);
+          state.share.customBase = clean;
+          if (clean) storeSet(window.localStorage, KEY_BASE, clean);
+          else storeRemove(window.localStorage, KEY_BASE);
+          updateShareModal();
+        });
+        resetBaseBtn.addEventListener('click', () => {
+          state.share.customBase = '';
+          baseInput.value = '';
+          storeRemove(window.localStorage, KEY_BASE);
+          updateShareModal();
+        });
+        useDefaultDbBtn.addEventListener('click', () => { dbInput.value = DEFAULT_DB_URL; });
+        connectBtn.addEventListener('click', handleConnectFirebase);
+        goQrBtn.addEventListener('click', () => { state.share.tab = 'qr'; updateShareModal(); });
+        newRoomBtn.addEventListener('click', handleNewRoom);
+        localOnlyBtn.addEventListener('click', () => {
+          state.sync.dbUrl = '';
+          stopStream();
+          clearTimer('reconnectTimer');
+          clearTimer('configRetryTimer');
+          state.sync.status = 'local';
+          storeSet(window.localStorage, KEY_DB, LOCAL_OFF);
+          dbInput.value = '';
+          updateShareModal();
+          showToast('Switched to Local-Only sync');
+        });
+        closeShareBtn.addEventListener('click', closeShareModal);
+        shareModal.addEventListener('click', (e) => { if (e.target === shareModal) closeShareModal(); });
+      }
+
+      clearBtn.addEventListener('click', () => { state.student.draft = []; refreshStudentUi(); });
+      submitBtn.addEventListener('click', submitStudentPicks);
+      viewPicksBtn.addEventListener('click', openSubmittedModal);
+      changePicksBtn.addEventListener('click', () => {
+        if (state.config.locked) return;
+        if (Array.isArray(state.student.submitted)) state.student.draft = state.student.submitted.slice();
+        closeSubmittedModal();
+        refreshStudentUi();
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key !== `${SNAP_PREFIX}${state.sync.room}` || !e.newValue) return;
+        try { applyRoomSnapshot(JSON.parse(e.newValue), true); } catch (err) { /* ignore */ }
+      });
+
+      const onResume = () => {
+        clearTimer('hiddenTimer');
+        loadLocalSnapshot();
+        sendLocal({ type: 'REQUEST_STATE', senderId: CLIENT_ID, room: state.sync.room });
+        if (state.sync.dbUrl && !state.sync.sseConnected) openStream(Math.round(250 + Math.random() * 800));
+      };
+      const onHide = () => {
+        if (!state.sync.dbUrl) return;
+        clearTimer('hiddenTimer');
+        state.sync.hiddenTimer = window.setTimeout(() => {
+          if (document.hidden) { clearTimer('reconnectTimer'); stopStream(); }
+        }, HIDDEN_CLOSE_MS);
+      };
+      window.addEventListener('focus', onResume);
+      document.addEventListener('visibilitychange', () => (document.hidden ? onHide() : onResume()));
+      window.addEventListener('pagehide', () => {
+        clearTimer('hiddenTimer');
+        clearTimer('reconnectTimer');
+        clearTimer('configRetryTimer');
+        stopStream();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea') return;
+        if (e.key === 'Escape') {
+          if (state.share.open) closeShareModal();
+          else if (spotModal && spotModal.classList.contains('visible')) spotModal.classList.remove('visible');
+        } else if (e.key >= '1' && e.key <= '6') {
+          const pet = PETS[parseInt(e.key, 10) - 1];
+          if (pet) handleCubbyClick(pet.id);
+        } else if (e.key === 'Enter' && state.mode === 'student' && !state.student.modalOpen && !submitBtn.disabled) {
+          submitStudentPicks();
+        }
+      });
+    }
+
+    function init() {
+      // Strip all teacher-only elements from locked ?mode=student devices.
+      if (isLockedStudent) {
+        [modeSwitch, boardControls, spotModal, shareModal].forEach((el) => {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+      }
+
+      buildCabinetOnce();
+      initLocalChannel();
+      loadLocalSnapshot();
+      bindEvents();
+      setMode(state.mode);
+
+      if (!isLockedStudent) {
+        const payload = buildConfigPayload();
+        saveLocalSnapshot();
+        sendLocal(payload);
+        if (state.sync.dbUrl) pushConfig(payload).then(() => openStream(0));
+      } else {
+        sendLocal({ type: 'REQUEST_STATE', senderId: CLIENT_ID, room: state.sync.room });
+        if (state.sync.dbUrl) openStream(0);
+      }
+
+      window.setTimeout(openDoors, 450);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>
